@@ -8,7 +8,7 @@ import { createConnectionAdapter, pickSender, MockMessagingAdapter } from '../ad
 import { AuthExpiredError } from '../adapters/errors.js';
 import { DecryptError } from '../utils/crypto.js';
 import { getAllSettings } from '../repositories/settingsRepo.js';
-import { getAccountWithCredentials, setAccountStatus, touchChecked } from '../repositories/zaloAccountRepo.js';
+import { getAccountWithCredentials, setAccountStatus, touchChecked, clearCredentials } from '../repositories/zaloAccountRepo.js';
 import { syncGroups } from '../repositories/groupsRepo.js';
 import {
   setWorkerState, heartbeat, claimCommand, finishCommand, failStaleCommands,
@@ -96,6 +96,14 @@ export class WorkerRuntime {
         : safeErrorMessage(e);
       await setAccountStatus(this.db, 'error', { lastError: msg });
       this.log.error(msg);
+      return;
+    }
+    // Phiên tạo ở chế độ mock không dùng được với Zalo thật (và ngược lại) → bỏ, yêu cầu quét QR lại
+    if (Boolean(creds?.mock) !== (this.connection.kind === 'mock')) {
+      await clearCredentials(this.db);
+      await insertAudit(this.db, { action: 'zalo.session_mode_mismatch', details: { adapter: this.connection.kind } });
+      this.log.warn(`Phiên đã lưu không thuộc chế độ ${this.connection.kind} — đã xóa, cần quét QR lại`);
+      creds = null;
       return;
     }
     try {

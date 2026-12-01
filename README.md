@@ -47,7 +47,7 @@ Các cổng chỉ bind `127.0.0.1`.
 4. Bấm ✈ để *Gửi thử*, hoặc chờ tới mốc gửi. Xem kết quả ở **Lịch sử gửi**. Badge trên cùng cập nhật realtime.
 5. Thử **Dừng khẩn cấp**, **Cài đặt** (khung giờ, trần ngày…), và tắt/bật lại worker.
 
-**Chuyển sang Zalo thật:** đặt `ZALO_ADAPTER=zca` trong `.env` → khởi động lại → quét QR bằng tài khoản phụ → đồng bộ nhóm thật. Lúc này tin **vẫn chỉ giả lập**, cho tới khi bạn vào **Cài đặt → Gửi thật**, gõ `GUI THAT` để bật.
+**Chuyển sang Zalo thật:** đặt `ZALO_ADAPTER=zca` trong `.env` → `npm run zalo:reset -- --yes` (xóa nhóm/phiên/lịch sử mock, giữ admin & cài đặt) → khởi động lại → quét QR bằng tài khoản phụ → đồng bộ nhóm thật. Lúc này tin **vẫn chỉ giả lập**, cho tới khi bạn vào **Cài đặt → Gửi thật**, gõ `GUI THAT` để bật.
  Xóa sạch DB local: `docker compose down -v`.
 
 ## Scripts
@@ -58,6 +58,7 @@ Các cổng chỉ bind `127.0.0.1`.
 | `npm run migrate` | Chạy SQL migrations |
 | `npm run user:create` | Tạo tài khoản admin |
 | `npm run zalo:probe -- <qr\|restore\|groups\|send\|check>` | Kiểm chứng zca-js (Phase 2) |
+| `npm run zalo:reset -- --yes` | Xóa dữ liệu Zalo (phiên, nhóm, cấu hình tin, lịch sử) — giữ admin & cài đặt |
 | `npm test` / `npm run test:integration` | Unit / integration test |
 | `npm run pm2:start` | Chạy cả 2 process bằng PM2 |
 

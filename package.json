@@ -15,6 +15,7 @@
     "migrate": "node --env-file=.env scripts/migrate.js",
     "user:create": "node --env-file=.env scripts/create-admin.js",
     "zalo:probe": "node --env-file=.env scripts/zalo-probe.js",
+    "zalo:reset": "node --env-file=.env scripts/reset-zalo-data.js",
     "test": "node --test test/unit/*.test.js",
     "test:integration": "node --env-file=.env.test --test --test-concurrency=1 test/integration/*.test.js",
     "test:all": "npm test && npm run test:integration",
