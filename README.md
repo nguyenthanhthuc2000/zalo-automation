@@ -76,3 +76,9 @@ Các cổng chỉ bind `127.0.0.1`.
 | [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Các phase, prompt cho agent, báo cáo |
 | [PHASE2_PROBE](docs/PHASE2_PROBE.md) | Hướng dẫn chạy script kiểm chứng zca-js |
 | [TASKS](docs/TASKS.md) | Danh sách task chi tiết theo phase (checkbox) |
+
+## Giấy phép
+
+Phát hành theo [giấy phép MIT](LICENSE): bạn được tự do dùng, sửa, phân phối, kể cả cho mục đích thương mại, miễn là giữ lại thông báo bản quyền và giấy phép. Phần mềm được cung cấp "nguyên trạng", không kèm bảo hành.
+
+Thành phần bên thứ ba giữ giấy phép riêng, ví dụ: [zca-js](https://github.com/RFS-ADRENO/zca-js) (MIT), Bootstrap & Bootstrap Icons (MIT), font Be Vietnam Pro (SIL Open Font License 1.1). Giấy phép MIT của dự án **không** cho phép vượt qua điều khoản sử dụng của Zalo — bạn tự chịu trách nhiệm khi dùng API không chính thức.
