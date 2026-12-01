@@ -15,14 +15,14 @@ Phát triển và kiểm thử trên máy local, sau đó triển khai lên VPS.
 - Đăng nhập admin (tài khoản tạo bằng CLI, không có trang đăng ký).
 - Kết nối **1** tài khoản Zalo bằng QR, khôi phục phiên đã mã hóa sau khi restart.
 - Đồng bộ danh sách nhóm; admin **duyệt** từng nhóm trước khi được cấu hình gửi.
-- Mỗi nhóm: 1 cấu hình tin tự động gồm nội dung text, chu kỳ (phút), giờ bắt đầu, bật/tạm dừng.
+- Mỗi nhóm: 1 cấu hình tin tự động gồm nội dung text và/hoặc **tối đa 5 ảnh** (JPG/PNG/WebP, ≤ 10 MB/ảnh), chu kỳ (phút), giờ bắt đầu, bật/tạm dừng.
 - Gửi thử ngay 1 lần ("Gửi thử") — đi qua worker, không gửi trực tiếp từ web.
 - Lịch sử gửi, nhật ký thao tác (audit log), cài đặt hệ thống, **dừng khẩn cấp**.
 - Trạng thái kết nối Zalo và worker hiển thị realtime.
 - Mock mode mặc định.
 
 ### Không (đã loại khỏi spec gốc)
-- Gửi ảnh / file đính kèm.
+- File đính kèm không phải ảnh (PDF, video…), GIF.
 - Nhiều tài khoản Zalo.
 - Template dùng chung, lịch one-time / daily / weekly theo giờ cố định.
 - Gửi tin cho cá nhân (chỉ gửi vào nhóm).
@@ -32,7 +32,7 @@ Phát triển và kiểm thử trên máy local, sau đó triển khai lên VPS.
 
 | # | Chủ đề | Quyết định | Có thể đổi ở |
 |---|---|---|---|
-| D1 | Đơn vị chu kỳ | Phút. Tối thiểu mặc định **30**, sàn cứng **15** (code chặn) | Cài đặt |
+| D1 | Đơn vị chu kỳ | Phút. Tối thiểu mặc định **30**, có thể hạ tới **1 phút** trong Cài đặt (sàn cứng 1, DB CHECK) | Cài đặt |
 | D2 | Khung giờ gửi | Mặc định **không giới hạn** (gửi 24/24). Admin tự bật và đặt giờ bắt đầu–kết thúc theo Asia/Ho_Chi_Minh; hỗ trợ khung qua đêm (vd 22:00–06:00). Khi bật: mốc ngoài khung → bỏ qua, chờ mốc kế tiếp trong khung | Cài đặt |
 | D3 | Mốc bắt đầu | Admin chọn `start_at`, mặc định = phút kế tiếp. Lịch neo: `start_at + k × interval` | Form cấu hình nhóm |
 | D4 | Worker ngừng chạy / trễ | Trễ > **5 phút** so với mốc → **bỏ qua, không gửi bù**, nhảy tới mốc kế tiếp trong tương lai | Cài đặt |

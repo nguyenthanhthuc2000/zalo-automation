@@ -110,6 +110,7 @@ Có thể giới hạn truy cập dashboard theo IP (`allow`/`deny`) hoặc thê
 # crontab -e (user zaloapp) — 02:30 hằng ngày, giữ 14 bản
 30 2 * * * mysqldump --single-transaction -h127.0.0.1 -uzalo_app -p'<pw>' zalo_auto_sender | gzip > ~/backups/zas-$(date +\%F).sql.gz && find ~/backups -name 'zas-*.sql.gz' -mtime +14 -delete
 ```
+Sao lưu thêm thư mục ảnh `~/app/storage/attachments` (vd `tar czf ~/backups/att-$(date +%F).tgz -C ~/app storage`).
 Nên dùng `~/.my.cnf` (quyền 600) thay vì để mật khẩu trong crontab. Khóa `CREDENTIALS_ENCRYPTION_KEY` lưu riêng, không nằm cùng backup.
 
 ## 9. Cập nhật phiên bản

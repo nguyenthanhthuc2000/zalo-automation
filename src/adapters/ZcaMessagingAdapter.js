@@ -142,16 +142,37 @@ export class ZcaMessagingAdapter {
     return groups;
   }
 
-  async sendGroupText(zaloGroupId, text) {
+  /**
+   * Gửi text (và ảnh) vào nhóm.
+   * zca-js: 1 ảnh + chữ → chữ làm chú thích (1 lần gửi). Nhiều ảnh → nhiều lần gửi
+   * (chữ gửi riêng trước) nên nếu lỗi giữa chừng thì KHÔNG chắc phần nào đã tới → coi là uncertain.
+   * @param {{ data: Buffer, filename: string, size: number, width: number, height: number }[]} attachments
+   */
+  async sendGroupText(zaloGroupId, text, attachments = []) {
     const api = this.#requireApi();
+    const message = attachments.length
+      ? {
+        msg: text ?? '',
+        attachments: attachments.map((a) => ({
+          data: a.data, filename: a.filename, metadata: { totalSize: a.size, width: a.width, height: a.height },
+        })),
+      }
+      : text;
+    const multiPart = attachments.length > 1;
+    // Upload nhiều ảnh mất thời gian hơn → nới timeout
+    const timeout = this.sendTimeoutMs + attachments.length * 15_000;
     try {
-      const res = await withTimeout(api.sendMessage(text, zaloGroupId, ThreadType.Group), this.sendTimeoutMs);
-      const msgId = res?.message?.msgId;
+      const res = await withTimeout(api.sendMessage(message, zaloGroupId, ThreadType.Group), timeout);
+      const msgId = res?.message?.msgId ?? res?.attachment?.[0]?.msgId;
       if (msgId == null) throw new DeliveryUncertainError('Zalo không trả msgId', { code: 'NO_MSG_ID' });
       return { messageId: String(msgId) };
     } catch (e) {
       if (e instanceof DeliveryUncertainError) throw e;
-      throw classifyZcaError(e, 'send');
+      const classified = classifyZcaError(e, 'send');
+      if (multiPart && classified instanceof DeliveryRejectedError) {
+        throw new DeliveryUncertainError(`Lỗi khi gửi nhiều ảnh, có thể một phần đã tới nhóm: ${classified.message}`, { cause: e, code: 'PARTIAL' });
+      }
+      throw classified;
     }
   }
 

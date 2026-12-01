@@ -6,7 +6,7 @@ import { fromVNLocalInput } from './utils/time.js';
 
 export const MAX_CONTENT_CHARS = 2000;
 export const MAX_INTERVAL_MINUTES = 10080; // 7 ngày
-export const HARD_MIN_INTERVAL = 15;
+export const HARD_MIN_INTERVAL = 1;
 
 const charCount = (s) => [...s].length;
 
@@ -25,13 +25,28 @@ const startAtSchema = z
  * @param {unknown} body
  * @param {{ minIntervalMinutes: number }} opts
  */
-export function parseAutoMessage(body, { minIntervalMinutes }) {
+const EMPTY_MSG = 'Nội dung không được để trống — nhập chữ hoặc đính kèm ít nhất 1 ảnh';
+
+export function parseAutoMessage(body, opts) {
+  const noText = typeof body?.content !== 'string' || body.content.trim() === '';
+  const noImages = !Array.isArray(body?.attachmentIds) || body.attachmentIds.length === 0;
+  let data;
+  try {
+    data = parseAutoMessageRaw(body, opts);
+  } catch (e) {
+    if (noText && noImages && e.fields && !e.fields.content) e.fields.content = EMPTY_MSG;
+    throw e;
+  }
+  if (!data.content && data.attachmentIds.length === 0) throw invalid('Dữ liệu không hợp lệ', { content: EMPTY_MSG });
+  return data;
+}
+
+function parseAutoMessageRaw(body, { minIntervalMinutes }) {
   const min = Math.max(HARD_MIN_INTERVAL, minIntervalMinutes);
   const schema = z.object({
     content: z
       .string({ error: 'Thiếu nội dung' })
       .transform((s) => s.replace(/\r\n/g, '\n').trim())
-      .refine((s) => s.length > 0, 'Nội dung không được để trống')
       .refine((s) => charCount(s) <= MAX_CONTENT_CHARS, `Nội dung tối đa ${MAX_CONTENT_CHARS} ký tự`),
     intervalMinutes: z.coerce
       .number({ error: 'Chu kỳ phải là số phút' })
@@ -41,6 +56,7 @@ export function parseAutoMessage(body, { minIntervalMinutes }) {
     startAt: startAtSchema,
     enabled: z.preprocess((v) => v === true || v === 'true' || v === 'on' || v === '1', z.boolean()),
     version: z.coerce.number().int().min(1).optional(),
+    attachmentIds: z.array(z.coerce.number().int().positive()).max(5, 'Tối đa 5 ảnh mỗi tin').default([]),
   });
   return parseOrThrow(schema, body);
 }

@@ -149,6 +149,13 @@ export function createApp({ cfg, db }) {
     } else if (err.code === 'CSRF' || status === 403) {
       status = 403;
       body = { code: 'CSRF', message: err.message };
+    } else if (err.name === 'MulterError') {
+      status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 422;
+      body = {
+        code: err.code,
+        message: err.code === 'LIMIT_FILE_SIZE' ? 'Mỗi ảnh tối đa 10 MB'
+          : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? 'Tối đa 5 ảnh mỗi lần tải' : 'Tệp tải lên không hợp lệ',
+      };
     } else if (err.type === 'entity.too.large') {
       status = 413;
       body = { code: 'TOO_LARGE', message: 'Dữ liệu gửi lên quá lớn' };

@@ -126,3 +126,27 @@ Theo yêu cầu "làm tất cả rồi khởi động để test", Phase 3–7 �
 - Thêm biến `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`: mysql2 3.26 yêu cầu biến này khi kết nối MySQL 8 qua TCP không có TLS.
 - Thêm cột `message_jobs.review_outcome` để lưu kết quả admin xác nhận job "không chắc chắn".
 - Giờ bắt đầu được chọn theo phút; nếu phút đó vừa trôi qua dưới 60 giây thì vẫn tính là mốc đầu tiên.
+
+### Bổ sung sau MVP — chu kỳ 1 phút & ảnh đính kèm (2026-12-01)
+- Chu kỳ tối thiểu có thể đặt xuống **1 phút**. Sàn cứng 1 phút được chặn ở DB (CHECK) và validator; mặc định vẫn 30 phút.
+- **Ảnh đính kèm:** tối đa 5 ảnh JPG/PNG/WebP mỗi tin.
+  - Kiểm tra loại file bằng magic bytes và đọc kích thước ảnh bằng code riêng `src/utils/image.js`, không thêm thư viện.
+  - Upload qua multer, lưu file với tên UUID, ghi snapshot danh sách ảnh vào job.
+  - Gửi bằng `sendMessage({ msg, attachments: [{ data, filename, metadata }] })`, dữ liệu ảnh đưa thẳng từ bộ nhớ nên không cần `sharp`/`imageMetadataGetter`.
+  - 1 ảnh: chữ thành chú thích của ảnh. Nhiều ảnh: zca-js gửi thành nhiều lần, nên lỗi giữa chừng được tính là `uncertain`.
+  - Thiếu file ảnh khi gửi → job `failed ATTACHMENT_MISSING`, không gửi gì.
+  - Ảnh tải lên mà không dùng tới được dọn sau 1 ngày.
+- UI:
+  - Khung soạn tin có ô chọn ảnh, ảnh thu nhỏ, nút bỏ ảnh và phần xem trước ảnh trong bong bóng.
+  - Danh sách nhóm hiện ảnh đầu tiên và số ảnh.
+  - Dòng thời gian "Sắp gửi" hiện ảnh.
+  - Lịch sử gửi ghi "kèm N ảnh".
+- Test: unit **38/38**, integration **28/28** (Node 20.18.1 + MySQL 8). Các ca mới:
+  - Chu kỳ 1 phút.
+  - Snapshot ảnh, mock nhận đủ ảnh.
+  - Thiếu file ảnh.
+  - Chặn ảnh của người khác, chặn quá 5 ảnh.
+  - Dọn ảnh mồ côi.
+  - Upload PNG thật và file giả mạo.
+  - Xem ảnh khi chưa đăng nhập → 401.
+- Chưa kiểm chứng: gửi ảnh qua Zalo thật — cần test với tài khoản phụ.

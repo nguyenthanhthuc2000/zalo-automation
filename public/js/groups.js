@@ -9,7 +9,7 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    const { h, api, toast, showError, setBusy, showFieldErrors, formatVN, relative, intervalText, onCommand, onJob } = window.ZAS;
+    const { h, api, upload, toast, showError, setBusy, showFieldErrors, formatVN, relative, intervalText, onCommand, onJob } = window.ZAS;
     const minInterval = Number(document.getElementById('groupsConfig').dataset.minInterval) || 30;
     const body = document.getElementById('groupsBody');
     const search = document.getElementById('groupSearch');
@@ -34,7 +34,13 @@
       const badge = g.is_enabled
         ? h('span', { class: 'state state-sent' }, `Đang gửi, mỗi ${intervalText(g.interval_minutes)}`)
         : h('span', { class: `state ${g.paused_reason === 'manual' ? 'state-cancelled' : 'state-uncertain'}` }, PAUSED[g.paused_reason] ?? 'Tạm dừng');
-      return h('div', { class: 'd-flex flex-column gap-2 align-items-start' }, badge, h('div', { class: 'bubble bubble-sm bubble-clamp', title: g.content }, h('span', { class: 'clamp' }, g.content)));
+      const count = Number(g.attachment_count) || 0;
+      const bubble = h('div', { class: 'bubble bubble-sm bubble-clamp d-flex gap-2 align-items-center', title: g.content },
+        g.first_attachment_id ? h('img', { class: 'thumb-sm', src: `/api/attachments/${g.first_attachment_id}/file`, alt: '', loading: 'lazy' }) : null,
+        h('div', { class: 'min-w-0' },
+          g.content ? h('span', { class: 'clamp' }, g.content) : null,
+          count ? h('div', { class: 'media-chip' }, h('i', { class: 'bi bi-image' }), `${count} ảnh`) : null));
+      return h('div', { class: 'd-flex flex-column gap-2 align-items-start' }, badge, bubble);
     }
 
     function actionButtons(g) {
@@ -151,11 +157,44 @@
     const deleteBtn = document.getElementById('gamDelete');
     let current = null; // { group, version }
 
-    const bubble = document.getElementById('gamBubble');
+    const bubbleText = document.getElementById('gamBubbleText');
+    const bubbleMedia = document.getElementById('gamBubbleMedia');
+    const attGrid = document.getElementById('gamAttachments');
+    const attAdd = document.getElementById('gamAttAdd');
+    const fileInput = document.getElementById('gamFiles');
+    let atts = []; // { id, url, originalName }
+
+    function renderAttachments() {
+      attGrid.replaceChildren(...atts.map((a, i) => h('div', { class: 'att-item' },
+        h('img', { src: a.url, alt: a.originalName }),
+        h('button', { type: 'button', class: 'att-remove', title: 'Bỏ ảnh này', 'aria-label': `Bỏ ảnh ${a.originalName}`,
+          onclick: () => { atts.splice(i, 1); renderAttachments(); } }, h('i', { class: 'bi bi-x' })))), attAdd);
+      attAdd.classList.toggle('d-none', atts.length >= 5);
+      bubbleMedia.className = `bubble-media${atts.length === 1 ? ' single' : ''}`;
+      bubbleMedia.replaceChildren(...atts.map((a) => h('img', { src: a.url, alt: '' })));
+      updateCount();
+    }
+
+    fileInput.addEventListener('change', async () => {
+      const files = [...fileInput.files];
+      fileInput.value = '';
+      if (!files.length) return;
+      const room = 5 - atts.length;
+      if (files.length > room) toast(`Chỉ thêm được ${room} ảnh nữa (tối đa 5)`, 'warning');
+      const fd = new FormData();
+      for (const file of files.slice(0, room)) fd.append('files', file);
+      attAdd.classList.add('opacity-50');
+      try {
+        const { items } = await upload('/api/attachments', fd);
+        atts = atts.concat(items);
+        renderAttachments();
+      } catch (err) { showError(err); } finally { attAdd.classList.remove('opacity-50'); }
+    });
+
     const updateCount = () => {
       const text = f.content.value.trim();
-      bubble.textContent = text || 'Nội dung tin nhắn…';
-      bubble.classList.toggle('text-body-secondary', !text);
+      bubbleText.textContent = text || (atts.length ? '' : 'Nội dung tin nhắn…');
+      bubbleText.classList.toggle('text-body-secondary', !text);
       const n = [...text].length;
       count.textContent = n;
       count.parentElement.classList.toggle('text-danger', n > 2000);
@@ -197,6 +236,8 @@
         f.interval.min = String(data.minIntervalMinutes);
         f.start.value = gam?.startAtLocal ?? data.defaults.startAtLocal;
         f.enabled.checked = gam ? gam.enabled : true;
+        atts = (data.attachments ?? []).map((a) => ({ id: a.id, url: a.url, originalName: a.originalName }));
+        renderAttachments();
         deleteBtn.classList.toggle('d-none', !gam);
         const info = document.getElementById('gamPausedInfo');
         if (gam && !gam.enabled && gam.pausedReason && gam.pausedReason !== 'manual') {
@@ -226,6 +267,7 @@
           intervalMinutes: f.interval.value,
           startAt: f.start.value,
           enabled: f.enabled.checked,
+          attachmentIds: atts.map((a) => a.id),
           ...(current.version ? { version: current.version } : {}),
         });
         modal.hide();

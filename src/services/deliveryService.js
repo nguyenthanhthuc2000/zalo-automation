@@ -11,6 +11,7 @@ import { insertAudit } from '../repositories/auditRepo.js';
 import { AuthExpiredError, DeliveryRejectedError, DeliveryUncertainError, NotConnectedError } from '../adapters/errors.js';
 import { vnDayRange } from '../utils/time.js';
 import { safeErrorMessage } from '../utils/redact.js';
+import { snapshotForAutoMessage, loadForSending } from './attachmentService.js';
 
 const MANUAL_JOB_MAX_AGE_MINUTES = 10;
 
@@ -60,7 +61,7 @@ export async function claimManualJob(db, { adapterKind, now = new Date() }) {
       [now, now, MANUAL_JOB_MAX_AGE_MINUTES],
     );
     const [rows] = await conn.query(
-      `SELECT j.id, j.auto_message_id, j.group_id, j.kind, j.scheduled_for, j.content_snapshot,
+      `SELECT j.id, j.auto_message_id, j.group_id, j.kind, j.scheduled_for, j.content_snapshot, j.attachments_snapshot,
               g.zalo_group_id, g.is_approved, g.is_present
          FROM message_jobs j JOIN zalo_groups g ON g.id = j.group_id
         WHERE j.kind = 'manual' AND j.status = 'pending'
@@ -127,12 +128,13 @@ export async function claimScheduledJob(db, settings, { adapterKind, now = new D
       return { type: 'skipped', reason: skipReason, autoMessageId: row.id, slot, next };
     }
 
+    const attachments = await snapshotForAutoMessage(conn, row.id);
     let jobId;
     try {
       const [res] = await conn.execute(
-        `INSERT INTO message_jobs (auto_message_id, group_id, kind, scheduled_for, content_snapshot, status, adapter, started_at)
-         VALUES (?, ?, 'scheduled', ?, ?, 'sending', ?, ?)`,
-        [row.id, row.group_id, slot, row.content, adapterKind, now],
+        `INSERT INTO message_jobs (auto_message_id, group_id, kind, scheduled_for, content_snapshot, attachments_snapshot, status, adapter, started_at)
+         VALUES (?, ?, 'scheduled', ?, ?, CAST(? AS JSON), 'sending', ?, ?)`,
+        [row.id, row.group_id, slot, row.content, attachments.length ? JSON.stringify(attachments) : null, adapterKind, now],
       );
       jobId = res.insertId;
     } catch (e) {
@@ -145,7 +147,8 @@ export async function claimScheduledJob(db, settings, { adapterKind, now = new D
       type: 'job',
       job: {
         id: jobId, auto_message_id: row.id, group_id: row.group_id, kind: 'scheduled', scheduled_for: slot,
-        content_snapshot: row.content, zalo_group_id: row.zalo_group_id, adapter: adapterKind,
+        content_snapshot: row.content, attachments_snapshot: attachments.length ? attachments : null,
+        zalo_group_id: row.zalo_group_id, adapter: adapterKind,
       },
     };
   });
@@ -159,17 +162,30 @@ export async function claimScheduledJob(db, settings, { adapterKind, now = new D
  * @param {{ sessionReady: boolean }} deps.runtime
  * @param {object} deps.settings
  * @param {object} [deps.log]
+ * @param {object} [deps.cfg]  cần khi job có ảnh (ATTACHMENTS_DIR)
  * @returns {Promise<'sent'|'failed'|'uncertain'|'cancelled'>}
  */
-export async function executeJob({ db, sender, runtime, settings, log }, job) {
+export async function executeJob({ db, sender, runtime, settings, log, cfg }, job) {
   // Kiểm tra dừng khẩn cấp NGAY trước khi gửi (đọc thẳng DB)
   if ((await getSetting(db, 'emergency_stop')) === true) {
     await finishJob(db, job.id, { status: 'cancelled', code: 'EMERGENCY_STOP', message: 'Dừng khẩn cấp trước khi gửi' });
     return 'cancelled';
   }
 
+  // Đọc ảnh trước khi gọi mạng: thiếu file → chắc chắn chưa gửi
+  let attachments = [];
+  const snapshot = typeof job.attachments_snapshot === 'string' ? JSON.parse(job.attachments_snapshot) : job.attachments_snapshot;
+  if (Array.isArray(snapshot) && snapshot.length) {
+    try {
+      attachments = await loadForSending(cfg, snapshot);
+    } catch (e) {
+      await finishJob(db, job.id, { status: 'failed', code: 'ATTACHMENT_MISSING', message: `Không đọc được ảnh đính kèm: ${safeErrorMessage(e, 200)}` });
+      return 'failed';
+    }
+  }
+
   try {
-    const { messageId } = await sender.sendGroupText(job.zalo_group_id, job.content_snapshot);
+    const { messageId } = await sender.sendGroupText(job.zalo_group_id, job.content_snapshot, attachments);
     await finishJob(db, job.id, { status: 'sent', messageId });
     if (job.kind === 'scheduled') {
       await db.execute(

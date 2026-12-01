@@ -32,7 +32,7 @@
 - **CSRF:** `csrf-csrf` (double-submit, cookie `__Host-` khi chạy HTTPS). Token nằm trong `<meta name="csrf-token">` để `fetch` dùng.
 - **Headers:** helmet mặc định + HSTS ở Nginx; `x-powered-by` tắt.
 - **Body limit:** `express.json({ limit: '16kb' })`, `urlencoded` cũng vậy.
-- **Upload:** không có (đã bỏ gửi ảnh).
+- **Upload ảnh:** multer lưu trong bộ nhớ (≤ 10 MB/ảnh, ≤ 5 ảnh/lần); xác định loại bằng **magic bytes** (JPEG/PNG/WebP), không tin đuôi file hay mimetype; giới hạn kích thước ảnh ≤ 12000 px; lưu với tên ngẫu nhiên `<uuid>.<ext>` trong `ATTACHMENTS_DIR`, tên gốc chỉ để hiển thị; chỉ admin đã đăng nhập xem được (`/api/attachments/:id/file`, `Content-Type` theo loại đã nhận diện, `nosniff`); ảnh chỉ gắn được vào cấu hình nếu do chính người đó tải lên; ảnh không dùng tới bị dọn sau 1 ngày.
 - **Socket.IO:** xác thực bằng session; `cors.origin = APP_BASE_URL`; không nhận lệnh ghi qua socket.
 - **Bind:** web chỉ listen `127.0.0.1`; ra ngoài qua Nginx.
 
@@ -47,7 +47,7 @@
 
 - Mặc định **mock**. Để gửi thật cần 2 khóa: `ZALO_ADAPTER=zca` (quyền server) **và** setting `real_delivery_enabled` (bật trên UI, gõ xác nhận "GUI THAT", có ghi audit).
 - Chỉ gửi vào nhóm `is_approved=1 AND is_present=1`; worker kiểm tra lại ngay trong transaction claim.
-- Giới hạn: chu kỳ ≥ 15 phút (CHECK trong DB) và ≥ setting; khoảng cách ≥ `min_gap_seconds`; trần ngày; khung giờ (tùy chọn, mặc định tắt); không gửi bù.
+- Giới hạn: chu kỳ ≥ 1 phút (CHECK trong DB) và ≥ setting (mặc định 30); khoảng cách ≥ `min_gap_seconds`; trần ngày; khung giờ (tùy chọn, mặc định tắt); không gửi bù.
 - Dừng khẩn cấp được kiểm tra trước **mỗi** lần gửi.
 - Không retry job `uncertain`; không tự retry job `failed`.
 - Không vượt CAPTCHA/xác minh; nếu Zalo yêu cầu xác minh → coi như `expired`, chờ người xử lý.

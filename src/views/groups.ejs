@@ -52,11 +52,24 @@
               <span class="text-body-secondary ms-auto text-nowrap"><span id="gamCount">0</span>/2000 ký tự</span>
             </div>
           </div>
+          <div class="mb-3">
+            <div class="d-flex align-items-center mb-2">
+              <span class="form-label mb-0">Ảnh đính kèm</span>
+              <span class="small text-body-secondary ms-2">tối đa 5 ảnh JPG, PNG, WebP; mỗi ảnh ≤ 10 MB</span>
+            </div>
+            <div class="att-grid" id="gamAttachments">
+              <label class="att-add" id="gamAttAdd" for="gamFiles">
+                <i class="bi bi-image" aria-hidden="true"></i><span>Thêm ảnh</span>
+                <input type="file" id="gamFiles" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden">
+              </label>
+            </div>
+            <div class="form-text">1 ảnh: nội dung chữ thành chú thích của ảnh. Nhiều ảnh: chữ được gửi trước, ảnh gửi sau.</div>
+          </div>
           <div class="row g-3">
             <div class="col-sm-6">
               <label class="form-label" for="gamInterval">Chu kỳ gửi</label>
               <div class="input-group">
-                <input class="form-control" id="gamInterval" name="intervalMinutes" type="number" min="15" max="10080" step="1" required>
+                <input class="form-control" id="gamInterval" name="intervalMinutes" type="number" min="1" max="10080" step="1" required>
                 <span class="input-group-text">phút</span>
               </div>
               <div class="form-text" id="gamIntervalHint"></div>
@@ -76,7 +89,7 @@
           <div class="row g-3 mt-1">
             <div class="col-md-7">
               <div class="small text-body-secondary mb-2">Tin sẽ hiện trong nhóm như sau</div>
-              <div class="bubble" id="gamBubble"></div>
+              <div class="bubble" id="gamBubble"><div class="bubble-media" id="gamBubbleMedia"></div><div id="gamBubbleText"></div></div>
             </div>
             <div class="col-md-5">
               <div class="preview-box h-100">

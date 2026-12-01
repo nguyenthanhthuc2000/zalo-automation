@@ -7,6 +7,7 @@ import { testConfig, resetDatabase, seedConnectedAccount, seedGroup } from './he
 import { createApp } from '../../src/web/app.js';
 import { createUser } from '../../src/repositories/usersRepo.js';
 import { hashPassword } from '../../src/utils/password.js';
+import { pngBuffer } from '../fixtures.js';
 
 let server;
 let base;
@@ -36,7 +37,7 @@ after(async () => {
 function client() {
   const jar = new Map();
   const cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
-  return async function req(path, { method = 'GET', headers = {}, body, form } = {}) {
+  const req = async function req(path, { method = 'GET', headers = {}, body, form } = {}) {
     const h = { cookie: cookieHeader(), ...headers };
     let payload;
     if (form) { h['content-type'] = 'application/x-www-form-urlencoded'; payload = new URLSearchParams(form).toString(); }
@@ -50,6 +51,8 @@ function client() {
     const text = await res.text();
     return { status: res.status, headers: res.headers, text, json: () => JSON.parse(text) };
   };
+  req.cookie = cookieHeader;
+  return req;
 }
 
 const csrfFrom = (html) => /name="_csrf" value="([^"]+)"|name="csrf-token" content="([^"]+)"/.exec(html)?.slice(1).find(Boolean);
@@ -121,4 +124,38 @@ test('không lộ credential: HTML/JSON không chứa cookie/imei', async () => 
     assert.ok(!res.text.includes('zpw_sek_SECRET'), path);
     assert.ok(!/"imei"|credentials_ciphertext/.test(res.text), path);
   }
+});
+
+test('upload ảnh: nhận PNG, từ chối file giả mạo; lưu cấu hình chỉ có ảnh; xem ảnh cần đăng nhập', async () => {
+  const req = client();
+  await login(req);
+  const csrf = csrfFrom((await req('/')).text);
+  const g = await seedGroup(db);
+
+  const fd = new FormData();
+  fd.append('files', new Blob([pngBuffer(320, 240)], { type: 'image/png' }), 'anh.png');
+  const cookie = (await req('/api/status')).headers; // giữ jar
+  void cookie;
+  const up = await fetch(`${base}/api/attachments`, { method: 'POST', headers: { 'x-csrf-token': csrf, cookie: req.cookie() }, body: fd });
+  assert.equal(up.status, 201);
+  const { items } = await up.json();
+  assert.equal(items[0].width, 320);
+
+  const fake = new FormData();
+  fake.append('files', new Blob([Buffer.from('not an image at all, just text'.padEnd(64))], { type: 'image/png' }), 'x.png');
+  const bad = await fetch(`${base}/api/attachments`, { method: 'POST', headers: { 'x-csrf-token': csrf, cookie: req.cookie() }, body: fake });
+  assert.equal(bad.status, 422);
+
+  const save = await req(`/api/groups/${g.id}/auto-message`, {
+    method: 'PUT', headers: { 'x-csrf-token': csrf },
+    body: { content: '', intervalMinutes: 60, startAt: '2030-01-01T08:00', enabled: true, attachmentIds: [items[0].id] },
+  });
+  assert.equal(save.status, 200);
+  const got = (await req(`/api/groups/${g.id}/auto-message`)).json();
+  assert.equal(got.attachments.length, 1);
+
+  const img = await req(items[0].url);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.equal((await client()(items[0].url)).status, 401);
 });

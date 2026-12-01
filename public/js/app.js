@@ -84,6 +84,15 @@
     return data;
   }
 
+  /** Tải file lên (multipart) kèm CSRF. */
+  async function upload(url, formData) {
+    const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-Token': csrf }, body: formData });
+    let data = null;
+    try { data = await res.json(); } catch { /* không phải JSON */ }
+    if (!res.ok) throw new ApiError(res.status, data);
+    return data;
+  }
+
   function toast(message, type = 'success') {
     const icon = { success: 'bi-check-circle-fill', danger: 'bi-x-octagon-fill', warning: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' }[type] ?? 'bi-info-circle-fill';
     const el = h('div', { class: `toast align-items-center text-bg-${type}`, role: type === 'danger' ? 'alert' : 'status', 'aria-atomic': 'true' },
@@ -197,7 +206,7 @@
   }
 
   window.ZAS = {
-    h, api, toast, showError, setBusy, showFieldErrors, formatVN, relative, intervalText, ApiError,
+    h, api, upload, toast, showError, setBusy, showFieldErrors, formatVN, relative, intervalText, ApiError,
     onStatus: (fn) => { listeners.status.push(fn); if (lastStatus) fn(lastStatus); },
     onJob: (fn) => listeners.job.push(fn),
     onCommand: (fn) => listeners.command.push(fn),

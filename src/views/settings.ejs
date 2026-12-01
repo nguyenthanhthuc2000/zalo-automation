@@ -19,7 +19,7 @@
         </fieldset>
         <div class="row g-3">
           <% const fields = [
-            ['min_interval_minutes', 'Chu kỳ tối thiểu', 'phút', 15, 10080, 'Không cho cấu hình nhóm với chu kỳ ngắn hơn (sàn cứng 15).'],
+            ['min_interval_minutes', 'Chu kỳ tối thiểu', 'phút', 1, 10080, 'Không cho cấu hình nhóm với chu kỳ ngắn hơn. Thấp nhất 1 phút — chu kỳ càng ngắn, tài khoản càng dễ bị Zalo hạn chế.'],
             ['min_gap_seconds', 'Khoảng cách giữa 2 lần gửi', 'giây', 5, 3600, 'Áp dụng cho toàn tài khoản.'],
             ['daily_cap', 'Trần số tin mỗi ngày', 'tin', 1, 5000, 'Tính theo ngày giờ VN.'],
             ['late_grace_minutes', 'Bỏ qua nếu trễ quá', 'phút', 1, 60, 'Trễ hơn mức này (vd worker tắt) thì bỏ qua mốc, không gửi bù.'],

@@ -9,6 +9,14 @@ Quy ước:
 - JSON lỗi chuẩn: `{ error: { code, message } }`. Không trả stack trace ở production.
 - Thời gian trong JSON: ISO-8601 UTC (`...Z`). Client hiển thị theo Asia/Ho_Chi_Minh.
 
+## 0. Ảnh đính kèm
+| Method | Path | Body | Kết quả |
+|---|---|---|---|
+| POST | `/api/attachments` | multipart `files` (≤ 5 ảnh JPG/PNG/WebP, ≤ 10 MB) | 201 `{ items: [{ id, originalName, width, height, size, url }] }`; 422 nếu không phải ảnh; 413 nếu quá lớn |
+| GET | `/api/attachments/:id/file` | — | Ảnh (chỉ khi đã đăng nhập) |
+
+`PUT /api/groups/:id/auto-message` nhận thêm `attachmentIds: number[]` (thứ tự = thứ tự gửi). Nội dung chữ được để trống nếu có ít nhất 1 ảnh.
+
 ## 1. Trang (HTML)
 
 | Method | Path | Mô tả |

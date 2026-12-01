@@ -93,7 +93,7 @@ CREATE TABLE group_auto_messages (
   updated_at            DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
   UNIQUE KEY uq_gam_group (group_id),
   KEY idx_gam_due (is_enabled, next_run_at),
-  CONSTRAINT chk_gam_interval CHECK (interval_minutes >= 15),
+  CONSTRAINT chk_gam_interval CHECK (interval_minutes >= 1),   -- 002: hạ từ 15 xuống 1
   CONSTRAINT fk_gam_group   FOREIGN KEY (group_id)   REFERENCES zalo_groups(id) ON DELETE CASCADE,
   CONSTRAINT fk_gam_created FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_gam_updated FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
@@ -239,3 +239,9 @@ SELECT COUNT(*) FROM message_jobs
 
 ## 5. Dọn dẹp
 Job hằng ngày (node-cron 03:00 VN) trong worker: xóa `message_jobs` và `audit_logs` cũ hơn `history_retention_days`, xóa `worker_commands` đã xong > 7 ngày. Bảng `sessions` do express-mysql-session tự dọn.
+
+## 6. Migration 002 — ảnh đính kèm & chu kỳ 1 phút
+- `group_auto_messages.chk_gam_interval`: `interval_minutes >= 1` (trước là 15).
+- Bảng `message_attachments` (id, auto_message_id NULL = vừa tải lên chưa gắn, position, stored_name `<uuid>.<ext>`, original_name, mime, size_bytes, width, height, sha256, uploaded_by, created_at).
+- `message_jobs.attachments_snapshot JSON`: danh sách ảnh tại thời điểm gửi `[{ storedName, originalName, mime, size, width, height }]`.
+- File ảnh nằm trong `ATTACHMENTS_DIR` (mặc định `storage/attachments`), không nằm trong DB.

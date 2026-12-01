@@ -9,6 +9,10 @@ import {
   recoverInterruptedJobs, checkBlocked, claimScheduledJob, claimManualJob, executeJob, gapRemainingMs,
 } from '../../src/services/deliveryService.js';
 import { insertManualJob } from '../../src/repositories/jobsRepo.js';
+import { storeUpload, bindAttachments, snapshotForAutoMessage, cleanupOrphans } from '../../src/services/attachmentService.js';
+import { rm, unlink } from 'node:fs/promises';
+import path from 'node:path';
+import { pngBuffer, jpegBuffer } from '../fixtures.js';
 
 let cfg;
 let db;
@@ -23,7 +27,7 @@ after(async () => { await db.end(); });
 
 beforeEach(async () => {
   await db.query('SET FOREIGN_KEY_CHECKS = 0');
-  for (const t of ['message_jobs', 'group_auto_messages', 'zalo_groups', 'audit_logs']) await db.query(`TRUNCATE TABLE ${t}`);
+  for (const t of ['message_jobs', 'message_attachments', 'group_auto_messages', 'zalo_groups', 'audit_logs']) await db.query(`TRUNCATE TABLE ${t}`);
   await db.query('SET FOREIGN_KEY_CHECKS = 1');
   await setSettings(db, {
     emergency_stop: false, daily_cap: 200, late_grace_minutes: 5, failure_pause_threshold: 3, min_gap_seconds: 20,
@@ -220,4 +224,74 @@ test('khoảng cách tối thiểu giữa 2 lần gửi', async () => {
 test('chưa có phiên ở worker → bị chặn', async () => {
   runtime.sessionReady = false;
   assert.match(await checkBlocked(db, await getAllSettings(db), runtime), /chưa khôi phục/);
+});
+
+test('chu kỳ 1 phút: DB chấp nhận, gửi theo lịch, mốc kế = +1 phút', async () => {
+  const g = await seedGroup(db);
+  const startAt = new Date(Date.now() - 30_000);
+  const gamId = await seedAutoMessage(db, g.id, { startAt, interval: 1 });
+  const settings = await getAllSettings(db);
+  const r = await claimScheduledJob(db, settings, { adapterKind: 'mock' });
+  assert.equal(r.type, 'job');
+  const [[gam]] = await db.query('SELECT next_run_at FROM group_auto_messages WHERE id = ?', [gamId]);
+  assert.equal(new Date(gam.next_run_at).getTime(), startAt.getTime() + 60_000);
+  await assert.rejects(db.execute('UPDATE group_auto_messages SET interval_minutes = 0 WHERE id = ?', [gamId]));
+});
+
+test('ảnh đính kèm: gắn vào cấu hình → snapshot trong job → mock nhận đủ ảnh', async () => {
+  const g = await seedGroup(db);
+  const gamId = await seedAutoMessage(db, g.id, { content: 'Kèm ảnh' });
+  const a1 = await storeUpload(db, cfg, { buffer: pngBuffer(), originalname: 'a.png' }, null);
+  const a2 = await storeUpload(db, cfg, { buffer: jpegBuffer(), originalname: 'b.jpg' }, null);
+  await bindAttachments(db, gamId, [a2.id, a1.id], null);
+  const snap = await snapshotForAutoMessage(db, gamId);
+  assert.deepEqual(snap.map((s) => s.originalName), ['b.jpg', 'a.png']);
+
+  const settings = await getAllSettings(db);
+  const { job } = await claimScheduledJob(db, settings, { adapterKind: 'mock' });
+  const s = sender();
+  assert.equal(await executeJob({ db, sender: s, runtime, settings, log: quiet, cfg }, job), 'sent');
+  assert.equal(s.sent[0].attachments, 2);
+  const [[row]] = await db.query('SELECT JSON_LENGTH(attachments_snapshot) AS n FROM message_jobs WHERE id = ?', [job.id]);
+  assert.equal(row.n, 2);
+});
+
+test('ảnh đính kèm bị mất file → job failed ATTACHMENT_MISSING, không gửi', async () => {
+  const g = await seedGroup(db);
+  const gamId = await seedAutoMessage(db, g.id);
+  const a = await storeUpload(db, cfg, { buffer: pngBuffer(), originalname: 'x.png' }, null);
+  await bindAttachments(db, gamId, [a.id], null);
+  const [[att]] = await db.query('SELECT stored_name FROM message_attachments WHERE id = ?', [a.id]);
+  await unlink(path.join(cfg.ATTACHMENTS_DIR, att.stored_name));
+  const settings = await getAllSettings(db);
+  const { job } = await claimScheduledJob(db, settings, { adapterKind: 'mock' });
+  const s = sender();
+  assert.equal(await executeJob({ db, sender: s, runtime, settings, log: quiet, cfg }, job), 'failed');
+  assert.equal(s.sent.length, 0);
+  assert.equal((await jobs(db)).at(-1).error_code, 'ATTACHMENT_MISSING');
+});
+
+test('bindAttachments: từ chối ảnh của người khác, >5 ảnh; gỡ ảnh cũ', async () => {
+  const g = await seedGroup(db);
+  const gamId = await seedAutoMessage(db, g.id);
+  await db.execute("INSERT INTO users (username, password_hash) VALUES ('u1','x'), ('u2','x')");
+  const [[u1]] = await db.query("SELECT id FROM users WHERE username='u1'");
+  const [[u2]] = await db.query("SELECT id FROM users WHERE username='u2'");
+  const mine = await storeUpload(db, cfg, { buffer: pngBuffer(), originalname: 'm.png' }, u1.id);
+  const other = await storeUpload(db, cfg, { buffer: pngBuffer(), originalname: 'o.png' }, u2.id);
+  await assert.rejects(bindAttachments(db, gamId, [other.id], u1.id), /không hợp lệ/);
+  await assert.rejects(bindAttachments(db, gamId, [1, 2, 3, 4, 5, 6], u1.id), /Tối đa 5/);
+  await bindAttachments(db, gamId, [mine.id], u1.id);
+  await bindAttachments(db, gamId, [], u1.id);
+  const [[r]] = await db.query('SELECT auto_message_id FROM message_attachments WHERE id = ?', [mine.id]);
+  assert.equal(r.auto_message_id, null);
+  await db.execute('DELETE FROM users');
+});
+
+test('dọn ảnh mồ côi quá 1 ngày', async () => {
+  const a = await storeUpload(db, cfg, { buffer: pngBuffer(), originalname: 'old.png' }, null);
+  await db.execute('UPDATE message_attachments SET created_at = UTC_TIMESTAMP(3) - INTERVAL 2 DAY WHERE id = ?', [a.id]);
+  const r = await cleanupOrphans(db, cfg);
+  assert.equal(r.rows, 1);
+  await rm(cfg.ATTACHMENTS_DIR, { recursive: true, force: true });
 });

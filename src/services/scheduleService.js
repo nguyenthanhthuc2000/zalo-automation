@@ -9,6 +9,7 @@ import { insertManualJob, lastManualJobAt } from '../repositories/jobsRepo.js';
 import { getAllSettings } from '../repositories/settingsRepo.js';
 import { insertAudit } from '../repositories/auditRepo.js';
 import { computeNextRun, previewRuns } from '../scheduling/nextRun.js';
+import { bindAttachments, listForAutoMessage, snapshotForAutoMessage } from './attachmentService.js';
 import { parseAutoMessage, parsePreview } from '../validators.js';
 import { AppError, conflict, invalid, notFound, tooMany } from '../utils/AppError.js';
 
@@ -31,7 +32,8 @@ export async function getAutoMessage(groupId) {
   const preview = gam
     ? previewRuns({ startAt: gam.start_at, intervalMinutes: gam.interval_minutes, now: new Date(), window: settings.send_window })
     : [];
-  return { group, autoMessage: gam, preview, settings };
+  const attachments = gam ? await listForAutoMessage(db, gam.id) : [];
+  return { group, autoMessage: gam, preview, settings, attachments };
 }
 
 export async function preview(groupId, body) {
@@ -93,9 +95,10 @@ export async function saveAutoMessage(groupId, body, { userId, ip }) {
     } else {
       id = await insertAutoMessage(conn, values);
     }
+    const attachmentCount = await bindAttachments(conn, id, input.attachmentIds, userId);
     await insertAudit(conn, {
       userId, ip, action: existing ? 'auto_message.update' : 'auto_message.create', entityType: 'group', entityId: groupId,
-      details: { intervalMinutes: input.intervalMinutes, startAt: input.startAt, enabled: input.enabled, length: [...input.content].length },
+      details: { intervalMinutes: input.intervalMinutes, startAt: input.startAt, enabled: input.enabled, length: [...input.content].length, attachments: attachmentCount },
     });
     return findAutoMessageByGroup(conn, groupId).then((r) => r ?? { id });
   });
@@ -147,7 +150,8 @@ export async function requestTestSend(groupId, { userId, ip }) {
     if (last && Date.now() - new Date(last).getTime() < TEST_SEND_COOLDOWN_MS) {
       throw tooMany('Mỗi nhóm chỉ gửi thử tối đa 1 lần mỗi 60 giây');
     }
-    const jobId = await insertManualJob(conn, { autoMessageId: gam.id, groupId, content: gam.content, userId });
+    const attachments = await snapshotForAutoMessage(conn, gam.id);
+    const jobId = await insertManualJob(conn, { autoMessageId: gam.id, groupId, content: gam.content, attachments, userId });
     await insertAudit(conn, { userId, ip, action: 'auto_message.test_send', entityType: 'job', entityId: jobId });
     return jobId;
   });

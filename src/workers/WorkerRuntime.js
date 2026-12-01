@@ -19,6 +19,7 @@ import {
   recoverInterruptedJobs, checkBlocked, gapRemainingMs, claimManualJob, claimScheduledJob, executeJob, cleanupOldData,
 } from '../services/deliveryService.js';
 import { safeErrorMessage } from '../utils/redact.js';
+import { cleanupOrphans } from '../services/attachmentService.js';
 
 const SESSION_CHECK_MS = 10 * 60_000;
 const RECONNECT_RETRY_MS = 60_000;
@@ -192,7 +193,7 @@ export class WorkerRuntime {
         }
         claimed = scheduled;
       }
-      this.inFlight = executeJob({ db, sender, runtime: this.runtime, settings, log: this.log }, claimed.job);
+      this.inFlight = executeJob({ db, sender, runtime: this.runtime, settings, log: this.log, cfg: this.cfg }, claimed.job);
       try { await this.inFlight; } finally { this.inFlight = null; }
     }
   }
@@ -241,7 +242,8 @@ export class WorkerRuntime {
     try {
       const settings = await getAllSettings(this.db);
       const r = await cleanupOldData(this.db, settings.history_retention_days);
-      this.log.info('Dọn dữ liệu cũ', r);
+      const att = await cleanupOrphans(this.db, this.cfg);
+      this.log.info('Dọn dữ liệu cũ', { ...r, attachments: att });
     } catch (e) {
       this.log.error('Dọn dữ liệu lỗi', e);
     }

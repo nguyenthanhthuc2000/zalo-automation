@@ -1,11 +1,15 @@
 // Tiện ích cho integration test: DB test riêng (zalo_auto_sender_test), luôn dùng Mock adapter.
 
+import os from 'node:os';
+import path from 'node:path';
 import { loadConfig, setConfigForTest } from '../../src/config/index.js';
 import { createPool, setPoolForTest } from '../../src/db/pool.js';
 import { runMigrations } from '../../src/db/migrator.js';
 
+export const TEST_ATTACHMENTS_DIR = path.join(os.tmpdir(), `zas-test-att-${process.pid}`);
+
 export function testConfig() {
-  const cfg = loadConfig(process.env);
+  const cfg = loadConfig({ ...process.env, ATTACHMENTS_DIR: TEST_ATTACHMENTS_DIR });
   if (!/_test$/.test(cfg.DB_NAME)) throw new Error(`Từ chối chạy integration test trên DB "${cfg.DB_NAME}" (tên phải kết thúc bằng _test)`);
   setConfigForTest(cfg);
   return cfg;

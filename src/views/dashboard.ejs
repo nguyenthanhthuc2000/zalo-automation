@@ -60,7 +60,11 @@
               <div class="tl-rail" aria-hidden="true"></div>
               <div class="tl-body">
                 <div class="tl-group"><%= u.name %> <span>mỗi <%= labels.intervalText(u.interval_minutes) %> · <span data-relative="<%= d.toISOString() %>"></span></span></div>
-                <div class="bubble bubble-clamp"><span class="clamp"><%= u.content %></span></div>
+                <% const ids = u.attachment_ids ? String(u.attachment_ids).split(',').slice(0, 5) : []; %>
+                <div class="bubble bubble-clamp">
+                  <% if (ids.length) { %><div class="bubble-media<%= ids.length === 1 ? ' single' : '' %>"><% for (const id of ids) { %><img src="/api/attachments/<%= id %>/file" alt="" loading="lazy"><% } %></div><% } %>
+                  <% if (u.content) { %><span class="clamp"><%= u.content %></span><% } %>
+                </div>
               </div>
             </li>
           <% } %>

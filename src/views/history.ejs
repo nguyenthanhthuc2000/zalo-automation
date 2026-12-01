@@ -33,7 +33,7 @@
       <% for (const j of result.items) { const st = labels.JOB_STATUS[j.status]; %>
         <tr class="<%= j.status === 'uncertain' && !j.review_outcome ? 'table-warning' : '' %>">
           <td class="small text-body-secondary"><%= j.id %></td>
-          <td class="cell-truncate"><%= j.group_name %></td>
+          <td class="cell-truncate"><%= j.group_name %><% if (Number(j.attachment_count) > 0) { %><div class="media-chip"><i class="bi bi-image"></i> kèm <%= j.attachment_count %> ảnh</div><% } %></td>
           <td class="small text-nowrap"><%= labels.JOB_KIND[j.kind] %><% if (j.adapter === 'mock') { %> <span class="tag-sim">giả lập</span><% } %></td>
           <td><span class="state state-<%= j.status %>"><%= st.text %></span>
             <% if (j.review_outcome) { %><div class="small text-body-secondary"><%= j.review_outcome === 'confirmed_sent' ? 'Đã xác nhận: có tới' : 'Đã xác nhận: không tới' %></div><% } %></td>

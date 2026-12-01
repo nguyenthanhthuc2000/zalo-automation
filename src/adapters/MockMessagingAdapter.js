@@ -62,7 +62,7 @@ export class MockMessagingAdapter {
     return MOCK_GROUPS.map((g) => ({ ...g }));
   }
 
-  async sendGroupText(zaloGroupId, text) {
+  async sendGroupText(zaloGroupId, text, attachments = []) {
     const [min, max] = this.sendDelayMs;
     await sleep(max > min ? randomInt(min, max) : min);
     const mode = this.failureMode === 'random'
@@ -72,8 +72,8 @@ export class MockMessagingAdapter {
     if (mode === 'fail') throw new DeliveryRejectedError('[mock] Zalo từ chối gửi', { code: 'MOCK_REJECTED' });
     if (mode === 'timeout') throw new DeliveryUncertainError('[mock] Hết thời gian chờ phản hồi', { code: 'MOCK_TIMEOUT' });
     const messageId = `mock-${Date.now()}-${randomInt(1000, 9999)}`;
-    this.sent.push({ zaloGroupId, text, messageId });
-    this.log?.info('[mock] Đã "gửi" tin', { zaloGroupId, length: [...text].length, messageId });
+    this.sent.push({ zaloGroupId, text, attachments: attachments.length, messageId });
+    this.log?.info('[mock] Đã "gửi" tin', { zaloGroupId, length: [...(text ?? '')].length, images: attachments.length, messageId });
     return { messageId };
   }
 

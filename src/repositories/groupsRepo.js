@@ -1,7 +1,9 @@
 // zalo_groups + group_auto_messages (mỗi nhóm tối đa 1 cấu hình tin).
 
 const GAM_COLS = `gam.id AS gam_id, gam.content, gam.interval_minutes, gam.start_at, gam.next_run_at,
-  gam.is_enabled, gam.paused_reason, gam.consecutive_failures, gam.last_sent_at, gam.version`;
+  gam.is_enabled, gam.paused_reason, gam.consecutive_failures, gam.last_sent_at, gam.version,
+  (SELECT COUNT(*) FROM message_attachments ma WHERE ma.auto_message_id = gam.id) AS attachment_count,
+  (SELECT ma.id FROM message_attachments ma WHERE ma.auto_message_id = gam.id ORDER BY ma.position, ma.id LIMIT 1) AS first_attachment_id`;
 
 export async function listGroups(db, { q = '', approved = null } = {}) {
   const where = [];
@@ -141,7 +143,8 @@ export async function setNextRunAt(db, id, nextRunAt) {
 
 export async function listUpcoming(db, limit = 5) {
   const [rows] = await db.query(
-    `SELECT gam.id, gam.next_run_at, gam.interval_minutes, gam.content, g.id AS group_id, g.name
+    `SELECT gam.id, gam.next_run_at, gam.interval_minutes, gam.content, g.id AS group_id, g.name,
+            (SELECT GROUP_CONCAT(ma.id ORDER BY ma.position, ma.id) FROM message_attachments ma WHERE ma.auto_message_id = gam.id) AS attachment_ids
        FROM group_auto_messages gam JOIN zalo_groups g ON g.id = gam.group_id
       WHERE gam.is_enabled = 1 AND gam.next_run_at IS NOT NULL AND g.is_approved = 1 AND g.is_present = 1
       ORDER BY gam.next_run_at ASC LIMIT ?`,

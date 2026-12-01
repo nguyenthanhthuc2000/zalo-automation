@@ -1,7 +1,8 @@
 // message_jobs — hàng đợi gửi thử + lịch sử gửi.
 
 const LIST_COLS = `j.id, j.kind, j.status, j.adapter, j.scheduled_for, j.started_at, j.finished_at, j.content_snapshot,
-  j.error_code, j.error_message, j.zalo_msg_id, j.review_outcome, j.reviewed_at, j.group_id, g.name AS group_name`;
+  j.error_code, j.error_message, j.zalo_msg_id, j.review_outcome, j.reviewed_at, j.group_id, g.name AS group_name,
+  COALESCE(JSON_LENGTH(j.attachments_snapshot), 0) AS attachment_count`;
 
 export async function listJobs(db, { groupId, status, from, to, page = 1, pageSize = 50 }) {
   const where = [];
@@ -25,11 +26,11 @@ export async function findJob(db, id, { forUpdate = false } = {}) {
   return rows[0] ?? null;
 }
 
-export async function insertManualJob(db, { autoMessageId, groupId, content, userId }) {
+export async function insertManualJob(db, { autoMessageId, groupId, content, attachments = [], userId }) {
   const [res] = await db.execute(
-    `INSERT INTO message_jobs (auto_message_id, group_id, kind, scheduled_for, content_snapshot, status, requested_by)
-     VALUES (?, ?, 'manual', UTC_TIMESTAMP(3), ?, 'pending', ?)`,
-    [autoMessageId, groupId, content, userId],
+    `INSERT INTO message_jobs (auto_message_id, group_id, kind, scheduled_for, content_snapshot, attachments_snapshot, status, requested_by)
+     VALUES (?, ?, 'manual', UTC_TIMESTAMP(3), ?, CAST(? AS JSON), 'pending', ?)`,
+    [autoMessageId, groupId, content, attachments.length ? JSON.stringify(attachments) : null, userId],
   );
   return res.insertId;
 }

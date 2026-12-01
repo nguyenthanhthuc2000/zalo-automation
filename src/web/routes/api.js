@@ -1,6 +1,11 @@
 // JSON API (docs/API.md). Mọi request ghi đã qua CSRF ở app.js.
 
 import { Router } from 'express';
+import multer from 'multer';
+import { config } from '../../config/index.js';
+import { getPool } from '../../db/pool.js';
+import { storeUpload, getAttachmentFile, MAX_ATTACHMENTS, MAX_FILE_BYTES } from '../../services/attachmentService.js';
+import { insertAudit } from '../../repositories/auditRepo.js';
 import { requireAuth, actor } from '../middleware.js';
 import {
   getDashboard, getStatus, getGroups, approveGroup, requestCommand, updateSettings, setEmergencyStop,
@@ -14,9 +19,36 @@ import { parseIdParam } from '../../validators.js';
 import { toVNLocalInput, ceilToNextMinute } from '../../utils/time.js';
 import { getIo } from '../realtime.js';
 
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_FILE_BYTES, files: MAX_ATTACHMENTS, fields: 5, parts: MAX_ATTACHMENTS + 5 },
+  // Lọc sơ bộ; kiểm tra thật bằng magic bytes trong storeUpload
+  fileFilter: (_req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
+
 export function apiRoutes() {
   const r = Router();
   r.use(requireAuth);
+
+  // ---- Ảnh đính kèm ----
+  r.post('/attachments', upload.array('files', MAX_ATTACHMENTS), async (req, res) => {
+    const files = req.files ?? [];
+    if (!files.length) {
+      return res.status(422).json({ error: { code: 'VALIDATION', message: 'Chỉ nhận ảnh JPG, PNG hoặc WebP' } });
+    }
+    const { userId, ip } = actor(req);
+    const items = [];
+    for (const f of files) items.push(await storeUpload(getPool(), config(), f, userId));
+    await insertAudit(getPool(), { userId, ip, action: 'attachment.upload', details: { count: items.length, ids: items.map((i) => i.id) } });
+    res.status(201).json({ items });
+  });
+  r.get('/attachments/:id/file', async (req, res) => {
+    const { filePath, mime } = await getAttachmentFile(getPool(), config(), parseIdParam(req.params.id));
+    res.set({ 'Content-Type': mime, 'Cache-Control': 'private, max-age=86400', 'Content-Disposition': 'inline' });
+    res.sendFile(filePath, { headers: { 'Content-Type': mime } }, (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Ảnh không tồn tại' } });
+    });
+  });
 
   r.get('/status', async (req, res) => res.json(await getStatus()));
   r.get('/dashboard', async (req, res) => res.json(await getDashboard()));
@@ -54,7 +86,7 @@ export function apiRoutes() {
 
   // ---- Tin tự động ----
   r.get('/groups/:id/auto-message', async (req, res) => {
-    const { group, autoMessage, preview: runs, settings } = await getAutoMessage(parseIdParam(req.params.id));
+    const { group, autoMessage, preview: runs, settings, attachments } = await getAutoMessage(parseIdParam(req.params.id));
     res.json({
       group: { id: group.id, name: group.name, isApproved: !!group.is_approved, isPresent: !!group.is_present },
       autoMessage: autoMessage && {
@@ -71,6 +103,7 @@ export function apiRoutes() {
       },
       defaults: { startAtLocal: toVNLocalInput(ceilToNextMinute()), intervalMinutes: Math.max(60, settings.min_interval_minutes) },
       minIntervalMinutes: settings.min_interval_minutes,
+      attachments,
       preview: runs,
     });
   });

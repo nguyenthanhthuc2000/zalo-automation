@@ -44,6 +44,7 @@ const schema = z.object({
   SEND_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(300).default(30),
   SHUTDOWN_GRACE_SECONDS: z.coerce.number().int().min(1).max(120).default(25),
 
+  ATTACHMENTS_DIR: z.string().min(1).default('storage/attachments'),
   DISPLAY_TIMEZONE: z.string().default('Asia/Ho_Chi_Minh'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
