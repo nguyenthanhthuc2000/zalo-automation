@@ -1,0 +1,46 @@
+{
+  "name": "zalo-auto-sender",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ứng dụng tự động gửi tin nhắn text định kỳ vào nhóm Zalo (1 tài khoản, mỗi nhóm 1 tin, chu kỳ riêng)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.18.1 <21"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "dev:worker": "node --watch --env-file=.env src/worker.js",
+    "start": "node --env-file=.env src/server.js",
+    "worker": "node --env-file=.env src/worker.js",
+    "migrate": "node --env-file=.env scripts/migrate.js",
+    "user:create": "node --env-file=.env scripts/create-admin.js",
+    "zalo:probe": "node --env-file=.env scripts/zalo-probe.js",
+    "test": "node --test test/unit/",
+    "test:integration": "node --env-file=.env.test --test test/integration/",
+    "test:all": "npm test && npm run test:integration",
+    "pm2:start": "pm2 start ecosystem.config.cjs",
+    "pm2:reload": "pm2 reload ecosystem.config.cjs"
+  },
+  "dependencies": {
+    "bootstrap": "5.3.9",
+    "bootstrap-icons": "1.13.2",
+    "cookie-parser": "1.4.7",
+    "csrf-csrf": "4.1.0",
+    "ejs": "7.0.2",
+    "express": "5.3.0",
+    "express-mysql-session": "3.0.3",
+    "express-rate-limit": "8.7.5",
+    "express-session": "1.19.0",
+    "helmet": "8.3.0",
+    "mysql2": "3.26.0",
+    "node-cron": "4.6.0",
+    "socket.io": "4.8.4",
+    "zca-js": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "express-mysql-session": {
+      "mysql2": "$mysql2"
+    }
+  }
+}

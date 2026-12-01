@@ -1,0 +1,66 @@
+# SPEC — Zalo Auto Sender (bản đã chốt)
+
+> Đây là đặc tả gốc. Mọi phase và mọi prompt cho AI agent đều phải đọc file này trước.
+> Khi có mâu thuẫn giữa các tài liệu, file này thắng.
+
+## 1. Mục tiêu
+
+Ứng dụng web độc lập (không tích hợp Laravel) giúp **một** tài khoản Zalo cá nhân tự động gửi **tin nhắn text** vào các **nhóm Zalo đã được duyệt**. **Mỗi nhóm có một nội dung riêng và chu kỳ gửi riêng** (ví dụ nhóm A: 60 phút/lần; nhóm B: 180 phút/lần).
+
+Phát triển và kiểm thử trên máy local, sau đó triển khai lên VPS. Không tự động deploy.
+
+## 2. Phạm vi
+
+### Có
+- Đăng nhập admin (tài khoản tạo bằng CLI, không có trang đăng ký).
+- Kết nối **1** tài khoản Zalo bằng QR, khôi phục phiên đã mã hóa sau khi restart.
+- Đồng bộ danh sách nhóm; admin **duyệt** từng nhóm trước khi được cấu hình gửi.
+- Mỗi nhóm: 1 cấu hình tin tự động gồm nội dung text, chu kỳ (phút), giờ bắt đầu, bật/tạm dừng.
+- Gửi thử ngay 1 lần ("Gửi thử") — đi qua worker, không gửi trực tiếp từ web.
+- Lịch sử gửi, nhật ký thao tác (audit log), cài đặt hệ thống, **dừng khẩn cấp**.
+- Trạng thái kết nối Zalo và worker hiển thị realtime.
+- Mock mode mặc định.
+
+### Không (đã loại khỏi spec gốc)
+- Gửi ảnh / file đính kèm.
+- Nhiều tài khoản Zalo.
+- Template dùng chung, lịch one-time / daily / weekly theo giờ cố định.
+- Gửi tin cho cá nhân (chỉ gửi vào nhóm).
+- Nhận / trả lời tin nhắn (không bật listener).
+
+## 3. Quyết định nghiệp vụ đã chốt
+
+| # | Chủ đề | Quyết định | Có thể đổi ở |
+|---|---|---|---|
+| D1 | Đơn vị chu kỳ | Phút. Tối thiểu mặc định **30**, sàn cứng **15** (code chặn) | Cài đặt |
+| D2 | Khung giờ gửi | **07:00–21:00** Asia/Ho_Chi_Minh. Mốc ngoài khung → bỏ qua, chờ mốc kế tiếp trong khung | Cài đặt |
+| D3 | Mốc bắt đầu | Admin chọn `start_at`, mặc định = phút kế tiếp. Lịch neo: `start_at + k × interval` | Form cấu hình nhóm |
+| D4 | Worker ngừng chạy / trễ | Trễ > **5 phút** so với mốc → **bỏ qua, không gửi bù**, nhảy tới mốc kế tiếp trong tương lai | Cài đặt |
+| D5 | Khoảng cách giữa 2 lần gửi (toàn tài khoản) | ≥ **20 giây** | Cài đặt |
+| D6 | Trần mỗi ngày (toàn tài khoản, theo ngày VN) | **200** tin; chạm trần → dừng gửi tới 00:00 hôm sau | Cài đặt |
+| D7 | Lỗi liên tiếp | Nhóm lỗi **3** lần liên tiếp → tự tạm dừng nhóm đó | Cài đặt |
+| D8 | Gửi không chắc chắn | Timeout / mất kết nối sau khi đã gọi API → `uncertain`, **không retry tự động** | — |
+| D9 | Phiên Zalo hết hạn | Tạm dừng toàn bộ gửi, trạng thái `expired`, cần quét QR lại | — |
+| D10 | Sửa nội dung / chu kỳ khi đang chạy | Áp dụng từ lần gửi kế tiếp; đổi chu kỳ hoặc `start_at` thì tính lại `next_run_at` | — |
+| D11 | Độ dài nội dung | 1–2000 ký tự (sẽ xác nhận giới hạn thực tế ở Phase 2) | — |
+
+## 4. Công nghệ
+
+Bắt buộc: Node.js **20.18.1**, ES Modules, Express, EJS, Bootstrap 5, MySQL **8.0+**, mysql2, zca-js, node-cron, Socket.IO, express-session, PM2, npm.
+
+Thư viện phụ được phép (đã pin trong `package.json`): `express-mysql-session`, `csrf-csrf`, `cookie-parser`, `helmet`, `express-rate-limit`, `zod`, `bootstrap-icons`.
+
+Dùng sẵn trong Node, **không thêm dependency**: hash mật khẩu bằng `crypto.scrypt`, mã hóa bằng `crypto` AES-256-GCM, test bằng `node:test`, nạp `.env` bằng `node --env-file`.
+
+Cấm: Laravel, React, TypeScript, PostgreSQL, Redis, Prisma, Electron, Playwright, Selenium. Không thêm dependency khác nếu chưa ghi lý do vào `docs/ARCHITECTURE.md`.
+
+## 5. Quy tắc với zca-js
+
+- zca-js là **API không chính thức** (reverse-engineered). Tài khoản có thể bị Zalo hạn chế/khóa; thư viện có thể hỏng khi Zalo thay đổi. Chỉ dùng tài khoản và nhóm mà chủ dự án có quyền, tần suất thấp.
+- Chỉ dùng method có thật trong bản đã cài (`node_modules/zca-js/dist/*.d.ts`). Không bịa method. Danh sách đã xác minh ở `docs/ARCHITECTURE.md` §5.
+- Khởi tạo với `{ logging: false, checkUpdate: false, selfListen: false }`. **Không** gọi `api.listener.start()`.
+- Không vượt CAPTCHA, không xoay vòng tài khoản/IP, không giả lập hành vi người để né phát hiện.
+
+## 6. Các phase
+
+Xem `docs/IMPLEMENTATION_PLAN.md`. Làm từng phase, báo kết quả test, giới hạn và vấn đề tồn đọng trước khi sang phase tiếp theo.

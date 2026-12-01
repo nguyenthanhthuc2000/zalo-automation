@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Môi trường — KHÔNG commit secret
+.env
+.env.*
+!.env.example
+
+# Logs & runtime
+logs/
+*.log
+pm2*.json
+storage/
+tmp/
+*.qr.png
+qr*.png
+
+# Test / coverage
+coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
