@@ -1,5 +1,7 @@
 # DEPLOYMENT — VPS (Ubuntu 22.04/24.04 + Nginx + HTTPS + MySQL 8 + PM2)
 
+> Production **không dùng Docker**: Node, MySQL, PM2, Nginx cài trực tiếp trên VPS. `docker-compose.yml` chỉ phục vụ môi trường local.
+>
 > Không deploy tự động. Làm thủ công theo các bước dưới đây sau khi Phase 8 đạt.
 
 ## 0. Yêu cầu

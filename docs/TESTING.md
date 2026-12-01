@@ -2,7 +2,7 @@
 
 - Framework: `node:test` + `node:assert/strict` (có sẵn trong Node 20, không thêm dependency).
 - `npm test`: unit test, không cần DB/mạng, chạy nhanh.
-- `npm run test:integration`: dùng MySQL thật, database riêng `zalo_auto_sender_test` (cấu hình trong `.env.test`). Mỗi file test tự migrate + truncate. **Luôn dùng MockMessagingAdapter.**
+- `npm run test:integration`: dùng MySQL thật, database riêng `zalo_auto_sender_test` (cấu hình trong `.env.test`, copy từ `.env.test.example`; trên Docker local DB này được tạo sẵn). Mỗi file test tự migrate + truncate. **Luôn dùng MockMessagingAdapter.**
 - Không test nào được gọi Zalo thật. Kiểm thử Zalo thật là thủ công (Phase 2, Phase 8).
 
 ## 1. Unit

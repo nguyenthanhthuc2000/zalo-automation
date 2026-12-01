@@ -30,7 +30,7 @@ Quy ước:
 - [ ] P2.10 Báo cáo Phase 2
 
 ## Phase 3 — Express + MySQL
-- [ ] P3.1 👤 Cài MySQL 8 local, tạo DB `zalo_auto_sender` + `zalo_auto_sender_test`, user `zalo_app`
+- [ ] P3.1 👤 Cài Docker Desktop, `cp .env.example .env` + `cp .env.test.example .env.test`, `docker compose up -d` (MySQL 8 + DB test tự tạo)
 - [ ] P3.2 `src/config/`: đọc & validate env bằng zod, fail sớm nếu thiếu secret
 - [ ] P3.3 `src/db/`: pool mysql2 (`timezone: 'Z'`, `SET time_zone='+00:00'`), helper `withTransaction`
 - [ ] P3.4 `migrations/001_init.sql` … theo `docs/DATABASE.md` + seed settings
@@ -99,7 +99,8 @@ Quy ước:
 - [ ] P7.11 Báo cáo Phase 7
 
 ## Phase 8 — Kiểm thử local
-- [ ] P8.1 `npm run test:all` xanh toàn bộ
+- [ ] P8.1 `npm run test:all` xanh toàn bộ, chạy được cả trong container (`docker compose --profile app run --rm web npm run test:all`) lẫn trực tiếp trên máy
+- [ ] P8.1b Chạy thử 1 lần **không Docker** (Node 20.18.1 + MySQL cài trên máy hoặc VM) để chắc code không phụ thuộc Docker
 - [ ] P8.2 👤 Mock 2 giờ với 3 nhóm (15/30/60 phút) → đối chiếu lịch sử
 - [ ] P8.3 👤 `kill -9` worker giữa chừng → không trùng, không gửi bù
 - [ ] P8.4 👤 Đóng trình duyệt 1 giờ → job vẫn chạy

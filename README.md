@@ -9,16 +9,36 @@
 ## Công nghệ
 Node.js 20.18.1 (ESM) · Express 5 · EJS · Bootstrap 5 · MySQL 8 (mysql2) · zca-js · node-cron · Socket.IO · express-session · PM2
 
-## Chạy local (từ Phase 3 trở đi)
+## Môi trường
+
+| | Local | Production (VPS) |
+|---|---|---|
+| Cách chạy | **Docker Compose** | **Không Docker**: Node + MySQL + PM2 + Nginx cài trực tiếp |
+| MySQL | Container `mysql:8.0` | MySQL 8.0 cài bằng apt |
+| Node | Container `node:20.18.1` hoặc nvm trên máy | nvm 20.18.1 |
+| Tài liệu | mục dưới đây | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+
+## Chạy local bằng Docker (từ Phase 3 trở đi)
+Yêu cầu: Docker Desktop.
 ```bash
-nvm use                      # 20.18.1
-npm ci
-cp .env.example .env         # điền DB_* và tạo 3 secret theo hướng dẫn trong file
-npm run migrate
-npm run user:create
-npm run dev                  # web: http://127.0.0.1:3000
-npm run dev:worker           # worker (terminal thứ 2)
+cp .env.example .env              # điền DB_PASSWORD, DB_ROOT_PASSWORD và 3 secret
+cp .env.test.example .env.test    # sửa DB_PASSWORD cho khớp .env
+
+# Cách A — chỉ MySQL trong Docker, Node chạy trên máy (watch nhanh nhất)
+docker compose up -d
+nvm use && npm ci
+npm run migrate && npm run user:create
+npm run dev            # http://127.0.0.1:3000
+npm run dev:worker     # terminal thứ 2
+
+# Cách B — mọi thứ trong Docker (đúng Node 20.18.1)
+docker compose --profile app up
+docker compose --profile app run --rm web npm run user:create
+
+# Tùy chọn: Adminer xem DB tại http://127.0.0.1:8080
+docker compose --profile tools up -d
 ```
+Các cổng chỉ bind `127.0.0.1`. Xóa sạch DB local: `docker compose down -v`.
 
 ## Scripts
 | Lệnh | Mô tả |

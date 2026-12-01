@@ -52,6 +52,8 @@ Thư viện phụ được phép (đã pin trong `package.json`): `express-mysql
 
 Dùng sẵn trong Node, **không thêm dependency**: hash mật khẩu bằng `crypto.scrypt`, mã hóa bằng `crypto` AES-256-GCM, test bằng `node:test`, nạp `.env` bằng `node --env-file`.
 
+Môi trường: **local dùng Docker Compose** (MySQL 8.0 + Node 20.18.1 trong container, `docker-compose.yml`); **production không dùng Docker** (Node + MySQL + PM2 cài trực tiếp trên VPS). Vì vậy code **không được phụ thuộc Docker**: không hardcode hostname `mysql`, mọi cấu hình đi qua biến môi trường; mọi script phải chạy được cả trong container lẫn trực tiếp trên máy.
+
 Cấm: Laravel, React, TypeScript, PostgreSQL, Redis, Prisma, Electron, Playwright, Selenium. Không thêm dependency khác nếu chưa ghi lý do vào `docs/ARCHITECTURE.md`.
 
 ## 5. Quy tắc với zca-js
