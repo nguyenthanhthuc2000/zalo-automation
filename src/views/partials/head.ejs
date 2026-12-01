@@ -33,7 +33,7 @@
         <% } %>
       </nav>
       <div class="mt-auto p-3 small text-body-secondary border-top">
-        Chế độ: <strong id="modeLabel"><%= mode === 'zca' ? 'Zalo thật (zca-js)' : 'Mock (giả lập)' %></strong>
+        Kết nối: <strong id="modeLabel"><%= mode === 'zca' ? 'Zalo thật (zca-js)' : 'Mock (giả lập)' %></strong>
       </div>
     </div>
   </aside>
@@ -47,7 +47,7 @@
       <div class="d-flex align-items-center gap-2 justify-content-end flex-shrink-0">
         <span class="badge rounded-pill text-bg-secondary status-pill" id="zaloBadge" title="Kết nối Zalo"><i class="bi bi-chat-dots"></i> <span class="d-none d-sm-inline">Zalo…</span></span>
         <span class="badge rounded-pill text-bg-secondary status-pill" id="workerBadge" title="Worker"><i class="bi bi-cpu"></i> <span class="d-none d-sm-inline">Worker…</span></span>
-        <span class="badge rounded-pill text-bg-warning d-none" id="mockBadge" title="Tin không gửi thật">MOCK</span>
+        <a class="badge rounded-pill text-bg-warning text-decoration-none" id="mockBadge" href="/settings" title="Tin đang gửi giả lập, chưa gửi lên Zalo. Bật trong Cài đặt → Gửi thật"><%= mode === 'zca' ? 'Gửi: giả lập' : 'MOCK' %></a>
         <button type="button" class="btn btn-sm btn-outline-danger" id="emergencyBtn" data-enabled="false">
           <i class="bi bi-sign-stop"></i> <span class="d-none d-sm-inline">Dừng khẩn cấp</span>
         </button>

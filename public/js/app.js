@@ -128,7 +128,12 @@
     setBadge('zaloBadge', `Zalo: ${zt}`, zc);
     setBadge('workerBadge', s.worker.online ? (s.worker.message ? `Worker: ${s.worker.message}` : 'Worker: đang chạy') : 'Worker: mất tín hiệu',
       s.worker.online ? (s.worker.message ? 'warning' : 'success') : 'danger');
-    document.getElementById('mockBadge')?.classList.toggle('d-none', s.realDelivery);
+    const mb = document.getElementById('mockBadge');
+    if (mb) {
+      mb.textContent = s.realDelivery ? 'Gửi: THẬT' : (s.mode === 'zca' ? 'Gửi: giả lập' : 'MOCK');
+      mb.className = `badge rounded-pill text-decoration-none text-bg-${s.realDelivery ? 'danger' : 'warning'}`;
+      mb.title = s.realDelivery ? 'Tin đang được gửi THẬT lên Zalo' : 'Tin đang gửi giả lập, chưa gửi lên Zalo. Bật trong Cài đặt → Gửi thật';
+    }
     document.getElementById('emergencyBanner')?.classList.toggle('d-none', !s.emergencyStop);
     const btn = document.getElementById('emergencyBtn');
     if (btn) {
