@@ -4,7 +4,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { config } from '../../config/index.js';
 import { getPool } from '../../db/pool.js';
-import { storeUpload, getAttachmentFile, MAX_ATTACHMENTS, MAX_FILE_BYTES } from '../../services/attachmentService.js';
+import { storeUpload, getAttachmentFile, getJobAttachmentFile, MAX_ATTACHMENTS, MAX_FILE_BYTES } from '../../services/attachmentService.js';
 import { insertAudit } from '../../repositories/auditRepo.js';
 import { requireAuth, actor } from '../middleware.js';
 import {
@@ -42,12 +42,20 @@ export function apiRoutes() {
     await insertAudit(getPool(), { userId, ip, action: 'attachment.upload', details: { count: items.length, ids: items.map((i) => i.id) } });
     res.status(201).json({ items });
   });
-  r.get('/attachments/:id/file', async (req, res) => {
-    const { filePath, mime } = await getAttachmentFile(getPool(), config(), parseIdParam(req.params.id));
+  const sendImage = (res, { filePath, mime }) => {
     res.set({ 'Content-Type': mime, 'Cache-Control': 'private, max-age=86400', 'Content-Disposition': 'inline' });
     res.sendFile(filePath, { headers: { 'Content-Type': mime } }, (err) => {
-      if (err && !res.headersSent) res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Ảnh không tồn tại' } });
+      if (err && !res.headersSent) res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Ảnh không còn trên máy chủ' } });
     });
+  };
+  r.get('/attachments/:id/file', async (req, res) => {
+    sendImage(res, await getAttachmentFile(getPool(), config(), parseIdParam(req.params.id)));
+  });
+  // Ảnh của một lần gửi (theo snapshot) — vẫn xem được dù cấu hình tin đã đổi ảnh
+  r.get('/jobs/:id/attachments/:index', async (req, res) => {
+    const index = Number.parseInt(req.params.index, 10);
+    if (!Number.isInteger(index) || index < 0 || index > 4) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Ảnh không tồn tại' } });
+    sendImage(res, await getJobAttachmentFile(getPool(), config(), parseIdParam(req.params.id), index));
   });
 
   r.get('/status', async (req, res) => res.json(await getStatus()));

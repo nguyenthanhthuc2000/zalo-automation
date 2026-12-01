@@ -2,7 +2,7 @@
 
 const LIST_COLS = `j.id, j.kind, j.status, j.adapter, j.scheduled_for, j.started_at, j.finished_at, j.content_snapshot,
   j.error_code, j.error_message, j.zalo_msg_id, j.review_outcome, j.reviewed_at, j.group_id, g.name AS group_name,
-  COALESCE(JSON_LENGTH(j.attachments_snapshot), 0) AS attachment_count`;
+  COALESCE(JSON_LENGTH(j.attachments_snapshot), 0) AS attachment_count, j.attachments_snapshot`;
 
 export async function listJobs(db, { groupId, status, from, to, page = 1, pageSize = 50 }) {
   const where = [];

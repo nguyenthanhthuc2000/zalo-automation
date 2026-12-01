@@ -33,7 +33,16 @@
       <% for (const j of result.items) { const st = labels.JOB_STATUS[j.status]; %>
         <tr class="<%= j.status === 'uncertain' && !j.review_outcome ? 'table-warning' : '' %>">
           <td class="small text-body-secondary"><%= j.id %></td>
-          <td class="cell-truncate"><%= j.group_name %><% if (Number(j.attachment_count) > 0) { %><div class="media-chip"><i class="bi bi-image"></i> kèm <%= j.attachment_count %> ảnh</div><% } %></td>
+          <% const imgs = Array.isArray(j.attachments_snapshot) ? j.attachments_snapshot.map((a, i) => ({ url: `/api/jobs/${j.id}/attachments/${i}`, name: a.originalName })) : []; %>
+          <td>
+            <div class="cell-truncate"><%= j.group_name %></div>
+            <% if (imgs.length) { %>
+              <div class="history-thumbs" data-action="view" data-content="<%= j.content_snapshot %>" data-images="<%= imgs.map((x) => x.url).join('|') %>" role="button" tabindex="0" title="Xem <%= imgs.length %> ảnh">
+                <% for (const x of imgs.slice(0, 3)) { %><img src="<%= x.url %>" alt="<%= x.name %>" loading="lazy"><% } %>
+                <% if (imgs.length > 3) { %><span>+<%= imgs.length - 3 %></span><% } %>
+              </div>
+            <% } %>
+          </td>
           <td class="small text-nowrap"><%= labels.JOB_KIND[j.kind] %><% if (j.adapter === 'mock') { %> <span class="tag-sim">giả lập</span><% } %></td>
           <td><span class="state state-<%= j.status %>"><%= st.text %></span>
             <% if (j.review_outcome) { %><div class="small text-body-secondary"><%= j.review_outcome === 'confirmed_sent' ? 'Đã xác nhận: có tới' : 'Đã xác nhận: không tới' %></div><% } %></td>
@@ -43,7 +52,7 @@
             <% if (j.error_message) { %><span class="text-danger"><%= j.error_code %>: <%= j.error_message %></span><% } else if (j.zalo_msg_id) { %><span class="text-body-secondary">msgId <%= j.zalo_msg_id %></span><% } %>
           </td>
           <td class="text-end text-nowrap">
-            <button class="btn btn-sm btn-light" data-action="view" data-content="<%= j.content_snapshot %>" title="Xem nội dung"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-sm btn-light" data-action="view" data-content="<%= j.content_snapshot %>" data-images="<%= imgs.map((x) => x.url).join('|') %>" title="Xem nội dung"><i class="bi bi-eye"></i></button>
             <% if (j.status === 'uncertain' && !j.review_outcome) { %>
               <button class="btn btn-sm btn-warning" data-action="review" data-id="<%= j.id %>"><i class="bi bi-check2-square"></i> Xác nhận</button>
             <% } %>
@@ -60,7 +69,7 @@
 <div class="modal fade" id="contentModal" tabindex="-1" aria-labelledby="contentModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title h5" id="contentModalLabel">Nội dung đã gửi</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
-    <div class="modal-body"><div class="bubble" id="contentBody"></div></div>
+    <div class="modal-body"><div class="bubble"><div class="bubble-media" id="contentMedia"></div><div id="contentBody"></div></div></div>
   </div></div>
 </div>
 

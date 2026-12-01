@@ -14,6 +14,7 @@ Quy ước:
 |---|---|---|---|
 | POST | `/api/attachments` | multipart `files` (≤ 5 ảnh JPG/PNG/WebP, ≤ 10 MB) | 201 `{ items: [{ id, originalName, width, height, size, url }] }`; 422 nếu không phải ảnh; 413 nếu quá lớn |
 | GET | `/api/attachments/:id/file` | — | Ảnh (chỉ khi đã đăng nhập) |
+| GET | `/api/jobs/:id/attachments/:index` | — | Ảnh thứ `index` (0–4) của một lần gửi, theo snapshot — dùng cho Lịch sử |
 
 `PUT /api/groups/:id/auto-message` nhận thêm `attachmentIds: number[]` (thứ tự = thứ tự gửi). Nội dung chữ được để trống nếu có ít nhất 1 ảnh.
 

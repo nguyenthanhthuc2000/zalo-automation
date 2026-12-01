@@ -109,6 +109,14 @@ export async function getAttachmentFile(db, cfg, id) {
   return { filePath: path.join(attachmentsDir(cfg), rows[0].stored_name), mime: rows[0].mime };
 }
 
+/** Ảnh thứ `index` của một lần gửi (theo snapshot) — dùng cho trang Lịch sử. */
+export async function getJobAttachmentFile(db, cfg, jobId, index) {
+  const [rows] = await db.execute('SELECT attachments_snapshot AS s FROM message_jobs WHERE id = ?', [jobId]);
+  const a = rows[0]?.s?.[index];
+  if (!a || !STORED_NAME.test(a.storedName)) throw notFound('Ảnh');
+  return { filePath: path.join(attachmentsDir(cfg), a.storedName), mime: a.mime };
+}
+
 /** Đọc file ảnh của job để gửi. Thiếu file → ném lỗi (tin chắc chắn chưa được gửi). */
 export async function loadForSending(cfg, snapshot) {
   const dir = attachmentsDir(cfg);
@@ -123,7 +131,7 @@ export async function loadForSending(cfg, snapshot) {
 
 /**
  * Dọn: ảnh tải lên nhưng không gắn quá 1 ngày; file trên đĩa không còn dòng DB nào
- * và không nằm trong job đang chờ/gửi.
+ * và không nằm trong lịch sử gửi (lịch sử tự xóa theo history_retention_days).
  */
 export async function cleanupOrphans(db, cfg) {
   const [del] = await db.execute(
@@ -134,7 +142,7 @@ export async function cleanupOrphans(db, cfg) {
   try { files = (await readdir(dir)).filter((f) => STORED_NAME.test(f)); } catch { return { rows: del.affectedRows, files: 0 }; }
   const [rows] = await db.query('SELECT stored_name FROM message_attachments');
   const [active] = await db.query(
-    "SELECT attachments_snapshot AS s FROM message_jobs WHERE status IN ('pending','sending') AND attachments_snapshot IS NOT NULL",
+    'SELECT attachments_snapshot AS s FROM message_jobs WHERE attachments_snapshot IS NOT NULL',
   );
   const keep = new Set(rows.map((r) => r.stored_name));
   for (const j of active) for (const a of j.s ?? []) keep.add(a.storedName);

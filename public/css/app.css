@@ -298,3 +298,10 @@ code { color: var(--zalo-deep); background: var(--bubble); padding: .1em .35em; 
 .bubble-media.single img { aspect-ratio: auto; max-height: 220px; }
 .media-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; color: var(--ink-soft); }
 .thumb-sm { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); }
+
+/* Lịch sử: ảnh thu nhỏ của lần gửi */
+.history-thumbs { display: inline-flex; align-items: center; gap: 4px; margin-top: .35rem; cursor: pointer; border-radius: 8px; }
+.history-thumbs img { width: 36px; height: 36px; object-fit: cover; border-radius: 7px; border: 1px solid var(--line); background: var(--mist); }
+.history-thumbs span { font-size: .75rem; color: var(--ink-soft); padding-left: .15rem; }
+.history-thumbs:hover img { border-color: rgba(var(--zalo-rgb), .5); }
+img.img-missing { object-position: -9999px; } /* ẩn icon ảnh vỡ, giữ ô nền */

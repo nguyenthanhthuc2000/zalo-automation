@@ -158,4 +158,19 @@ test('upload ảnh: nhận PNG, từ chối file giả mạo; lưu cấu hình c
   assert.equal(img.status, 200);
   assert.equal(img.headers.get('content-type'), 'image/png');
   assert.equal((await client()(items[0].url)).status, 401);
+
+  // Lịch sử: ảnh của lần gửi xem theo job, kể cả khi cấu hình đã bỏ ảnh
+  const send = await req(`/api/groups/${g.id}/test-send`, { method: 'POST', headers: { 'x-csrf-token': csrf }, body: {} });
+  assert.equal(send.status, 202);
+  const { jobId } = send.json();
+  await req(`/api/groups/${g.id}/auto-message`, {
+    method: 'PUT', headers: { 'x-csrf-token': csrf },
+    body: { content: 'chỉ chữ', intervalMinutes: 60, startAt: '2030-01-01T08:00', enabled: true, attachmentIds: [] },
+  });
+  const jobImg = await req(`/api/jobs/${jobId}/attachments/0`);
+  assert.equal(jobImg.status, 200);
+  assert.equal(jobImg.headers.get('content-type'), 'image/png');
+  assert.equal((await req(`/api/jobs/${jobId}/attachments/1`)).status, 404);
+  const hist = await req('/history');
+  assert.ok(hist.text.includes(`/api/jobs/${jobId}/attachments/0`));
 });
