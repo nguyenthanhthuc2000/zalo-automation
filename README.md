@@ -43,3 +43,4 @@ npm run dev:worker           # worker (terminal thứ 2)
 | [DEPLOYMENT](docs/DEPLOYMENT.md) | VPS: Nginx, HTTPS, MySQL, PM2, backup |
 | [TESTING](docs/TESTING.md) | Chiến lược test, kịch bản |
 | [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Các phase, prompt cho agent, báo cáo |
+| [TASKS](docs/TASKS.md) | Danh sách task chi tiết theo phase (checkbox) |
