@@ -249,13 +249,14 @@ export async function recallPrevious({ db, sender, log }, job) {
   let prev;
   try {
     const [rows] = await db.execute(
-      `SELECT id, zalo_msg_id, zalo_msg_refs FROM message_jobs
-        WHERE group_id = ? AND id <> ? AND status = 'sent' AND recall_status IS NULL AND adapter = ?
+      `SELECT id, zalo_msg_id, zalo_msg_refs, recall_status FROM message_jobs
+        WHERE group_id = ? AND id <> ? AND status = 'sent' AND adapter = ?
         ORDER BY finished_at DESC, id DESC LIMIT 1`,
       [job.group_id, job.id, job.adapter],
     );
     prev = rows[0];
-    if (!prev) return null;
+    // Tin liền trước đã thu hồi xong → không làm gì. Nếu lần trước thu hồi lỗi/một phần → thử lại.
+    if (!prev || prev.recall_status === 'recalled') return null;
     const refs = Array.isArray(prev.zalo_msg_refs) && prev.zalo_msg_refs.length
       ? prev.zalo_msg_refs
       : (prev.zalo_msg_id ? [{ msgId: String(prev.zalo_msg_id) }] : []);

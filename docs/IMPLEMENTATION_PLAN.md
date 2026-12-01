@@ -156,11 +156,12 @@ Theo yêu cầu "làm tất cả rồi khởi động để test", Phase 3–7 �
 - **Khi nào thu hồi:** chỉ sau khi tin mới **gửi thành công**. Worker thu hồi tin `sent` gần nhất trong cùng nhóm, cùng adapter, chưa từng thu hồi. Lỗi thu hồi không ảnh hưởng trạng thái tin mới.
 - **zca-js:**
   - Gửi xong lưu toàn bộ `msgId`.
-  - Gọi `getGroupChatHistory(groupId, 50)` ngay sau khi gửi để lấy `cliMsgId`. Lúc thu hồi, nếu vẫn thiếu thì tra lại với 100 tin gần nhất.
+  - Gọi `getCloudMessage(groupId)` ngay sau khi gửi để lấy `cliMsgId` (chưa thấy thì thử lại sau 2 giây). Lúc thu hồi, nếu vẫn thiếu thì tra lại tối đa 4 trang (200 tin gần nhất).
+  - Bản đầu dùng `getGroupChatHistory`. Test thật báo "Không tìm thấy tin trong lịch sử nhóm", vì zca-js đã đánh dấu API này ngừng dùng do Zalo gỡ endpoint `/api/group/history`. Đã chuyển sang `getCloudMessage` và hiện rõ lỗi đọc tin thay vì bỏ qua.
   - Thu hồi bằng `api.undo({ msgId, cliMsgId }, groupId, ThreadType.Group)`.
 - Lịch sử gửi hiển thị "Đã thu hồi HH:mm", "Thu hồi một phần" hoặc "Thu hồi lỗi" (di chuột để xem lý do).
 - Test: unit **44/44** (thêm 6 test adapter zca với api giả), integration **31/31** (thu hồi thành công liên tiếp, tắt thu hồi, gửi mới lỗi thì không thu hồi, thu hồi lỗi được ghi nhận).
 - **Chưa kiểm chứng với Zalo thật:**
   - Giới hạn thời gian thu hồi của Zalo.
-  - Có tìm thấy tin trong `getGroupChatHistory` ở nhóm đông tin không.
+  - Có tìm thấy tin qua `getCloudMessage` ở nhóm đông tin không.
   - Mã lỗi khi quá hạn thu hồi.

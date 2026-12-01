@@ -179,23 +179,51 @@ export class ZcaMessagingAdapter {
   }
 
   /**
-   * Bổ sung cliMsgId (cần cho thu hồi) bằng cách tìm trong lịch sử chat gần đây của nhóm.
-   * zca-js không trả cliMsgId khi gửi. Lỗi → trả nguyên refs (best-effort).
+   * Tìm cliMsgId (cần cho thu hồi) của các msgId trong tin gần đây của nhóm.
+   * zca-js không trả cliMsgId khi gửi. Dùng getCloudMessage (getGroupChatHistory đã bị Zalo gỡ).
+   * @returns {Promise<{ found: Map<string, string>, error: string|null }>}
+   */
+  async #findCliMsgIds(zaloGroupId, msgIds, maxPages) {
+    const api = this.#requireApi();
+    const want = new Set(msgIds.map(String));
+    const found = new Map();
+    let error = null;
+    try {
+      let page = await withTimeout(api.getCloudMessage(zaloGroupId), 15_000);
+      for (let n = 1; ; n += 1) {
+        for (const m of page?.groupMsgs ?? []) {
+          const id = String(m.data?.msgId ?? '');
+          if (want.has(id) && m.data?.cliMsgId != null) found.set(id, String(m.data.cliMsgId));
+        }
+        if (found.size === want.size || !page?.hasMore || n >= maxPages) break;
+        const next = await withTimeout(api.getCloudMessage(zaloGroupId, page.lastMsgId, { isOld: page.isOld }), 15_000);
+        if (!next?.groupMsgs?.length && (next?.isFiltered || next?.lastMsgId === page.lastMsgId)) break;
+        page = next;
+      }
+    } catch (e) {
+      if (e?.code !== -69) error = `Không đọc được tin gần đây của nhóm: ${safeErrorMessage(e, 200)}`;
+      const c = classifyZcaError(e, 'session');
+      if (c instanceof AuthExpiredError) throw c;
+    }
+    return { found, error };
+  }
+
+  /**
+   * Bổ sung cliMsgId cho refs (best-effort). Gọi ngay sau khi gửi; tin vừa gửi có thể cần vài giây
+   * mới xuất hiện trên cloud nên thử lại 1 lần.
    * @param {{ msgId: string, cliMsgId?: string }[]} refs
    */
-  async resolveRefs(zaloGroupId, refs, count = 50) {
+  async resolveRefs(zaloGroupId, refs, { maxPages = 1, retryDelayMs = 2000 } = {}) {
     if (refs.every((r) => r.cliMsgId)) return refs;
-    const api = this.#requireApi();
-    try {
-      const hist = await withTimeout(api.getGroupChatHistory(zaloGroupId, count), 15_000);
-      const byId = new Map((hist?.groupMsgs ?? []).map((m) => [String(m.data?.msgId), m.data]));
-      return refs.map((r) => {
-        const d = byId.get(String(r.msgId));
-        return d?.cliMsgId != null ? { msgId: r.msgId, cliMsgId: String(d.cliMsgId) } : r;
-      });
-    } catch {
-      return refs;
+    const apply = (found) => refs.map((r) => (r.cliMsgId || !found.has(String(r.msgId)) ? r : { ...r, cliMsgId: found.get(String(r.msgId)) }));
+    let { found } = await this.#findCliMsgIds(zaloGroupId, refs.map((r) => r.msgId), maxPages);
+    let out = apply(found);
+    if (retryDelayMs > 0 && out.some((r) => !r.cliMsgId)) {
+      await sleep(retryDelayMs);
+      ({ found } = await this.#findCliMsgIds(zaloGroupId, refs.map((r) => r.msgId), maxPages));
+      out = apply(found);
     }
+    return out;
   }
 
   /**
@@ -204,18 +232,23 @@ export class ZcaMessagingAdapter {
    */
   async recallGroupMessages(zaloGroupId, refs) {
     const api = this.#requireApi();
-    const resolved = await this.resolveRefs(zaloGroupId, refs, 100);
-    let recalled = 0;
+    let resolved = refs;
     let error = null;
+    if (refs.some((r) => !r.cliMsgId)) {
+      const { found, error: findErr } = await this.#findCliMsgIds(zaloGroupId, refs.map((r) => r.msgId), 4);
+      resolved = refs.map((r) => (r.cliMsgId || !found.has(String(r.msgId)) ? r : { ...r, cliMsgId: found.get(String(r.msgId)) }));
+      error = findErr;
+    }
+    let recalled = 0;
     for (const r of resolved) {
-      if (!r.cliMsgId) { error = 'Không tìm thấy tin trong lịch sử nhóm (có thể đã quá cũ)'; continue; }
+      if (!r.cliMsgId) { error = error ?? 'Không tìm thấy tin trong 200 tin gần nhất của nhóm'; continue; }
       try {
         await withTimeout(api.undo({ msgId: r.msgId, cliMsgId: r.cliMsgId }, zaloGroupId, ThreadType.Group), 15_000);
         recalled += 1;
       } catch (e) {
         const c = classifyZcaError(e, 'session');
         if (c instanceof AuthExpiredError) throw c;
-        error = safeErrorMessage(e, 300);
+        error = `Zalo từ chối thu hồi: ${safeErrorMessage(e, 250)}${e?.code != null ? ` (mã ${e.code})` : ''}`;
       }
     }
     return { recalled, total: resolved.length, error };

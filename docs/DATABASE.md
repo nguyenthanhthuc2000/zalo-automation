@@ -248,5 +248,5 @@ Job hằng ngày (node-cron 03:00 VN) trong worker: xóa `message_jobs` và `aud
 
 ## 7. Migration 003 — tự thu hồi tin trước
 - `group_auto_messages.recall_previous` (0/1).
-- `message_jobs.zalo_msg_refs JSON`: `[{ msgId, cliMsgId? }]`. Một lần gửi có thể tạo nhiều tin trên Zalo (chữ + từng ảnh). `cliMsgId` lấy từ `getGroupChatHistory`, vì zca-js không trả về khi gửi.
+- `message_jobs.zalo_msg_refs JSON`: `[{ msgId, cliMsgId? }]`. Một lần gửi có thể tạo nhiều tin trên Zalo (chữ + từng ảnh). `cliMsgId` lấy từ `getCloudMessage`, vì zca-js không trả về khi gửi (`getGroupChatHistory` đã bị Zalo gỡ).
 - `message_jobs.recall_status` (`recalled` | `partial` | `failed`), `recalled_at`, `recall_error`.
