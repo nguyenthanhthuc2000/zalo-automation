@@ -295,3 +295,63 @@ test('dọn ảnh mồ côi quá 1 ngày', async () => {
   assert.equal(r.rows, 1);
   await rm(cfg.ATTACHMENTS_DIR, { recursive: true, force: true });
 });
+
+async function sendDue(gamId, s, settings) {
+  await db.execute('UPDATE group_auto_messages SET next_run_at = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE id = ?', [gamId]);
+  const r = await claimScheduledJob(db, settings, { adapterKind: 'mock' });
+  assert.equal(r.type, 'job');
+  return { id: r.job.id, status: await executeJob({ db, sender: s, runtime, settings, log: quiet, cfg }, r.job) };
+}
+
+test('thu hồi tin trước: gửi tin mới thành công → tin cũ được thu hồi; tin mới giữ nguyên', async () => {
+  const g = await seedGroup(db);
+  const gamId = await seedAutoMessage(db, g.id, { recall: true });
+  const settings = await getAllSettings(db);
+  const s = sender();
+  const first = await sendDue(gamId, s, settings);
+  assert.equal(s.recalled, undefined); // lần đầu chưa có gì để thu hồi
+  const second = await sendDue(gamId, s, settings);
+  assert.equal(second.status, 'sent');
+  const [[a]] = await db.query('SELECT recall_status, JSON_LENGTH(zalo_msg_refs) AS n FROM message_jobs WHERE id = ?', [first.id]);
+  const [[b]] = await db.query('SELECT recall_status FROM message_jobs WHERE id = ?', [second.id]);
+  assert.equal(a.recall_status, 'recalled');
+  assert.equal(a.n, 1);
+  assert.equal(b.recall_status, null);
+  assert.equal(s.recalled.length, 1);
+  const third = await sendDue(gamId, s, settings);
+  const [[b2]] = await db.query('SELECT recall_status FROM message_jobs WHERE id = ?', [second.id]);
+  assert.equal(b2.recall_status, 'recalled');
+  assert.equal(third.status, 'sent');
+});
+
+test('thu hồi tắt → không thu hồi; gửi mới thất bại → tin cũ giữ nguyên', async () => {
+  const g = await seedGroup(db);
+  const gamId = await seedAutoMessage(db, g.id, { recall: false });
+  const settings = await getAllSettings(db);
+  const s = sender();
+  const first = await sendDue(gamId, s, settings);
+  await sendDue(gamId, s, settings);
+  const [[a]] = await db.query('SELECT recall_status FROM message_jobs WHERE id = ?', [first.id]);
+  assert.equal(a.recall_status, null);
+
+  await db.execute('UPDATE group_auto_messages SET recall_previous = 1 WHERE id = ?', [gamId]);
+  const failing = sender('fail');
+  failing.recallGroupMessages = async () => { throw new Error('không được gọi'); };
+  await sendDue(gamId, failing, settings);
+  const [[last]] = await db.query("SELECT COUNT(*) AS n FROM message_jobs WHERE group_id = ? AND recall_status IS NOT NULL", [g.id]);
+  assert.equal(last.n, 0);
+});
+
+test('thu hồi lỗi → ghi recall_status failed, tin mới vẫn sent', async () => {
+  const g = await seedGroup(db);
+  const gamId = await seedAutoMessage(db, g.id, { recall: true });
+  const settings = await getAllSettings(db);
+  const s = sender();
+  const first = await sendDue(gamId, s, settings);
+  s.recallGroupMessages = async () => ({ recalled: 0, total: 1, error: 'Không tìm thấy tin trong lịch sử nhóm' });
+  const second = await sendDue(gamId, s, settings);
+  assert.equal(second.status, 'sent');
+  const [[a]] = await db.query('SELECT recall_status, recall_error FROM message_jobs WHERE id = ?', [first.id]);
+  assert.equal(a.recall_status, 'failed');
+  assert.match(a.recall_error, /lịch sử nhóm/);
+});

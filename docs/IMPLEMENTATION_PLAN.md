@@ -150,3 +150,17 @@ Theo yêu cầu "làm tất cả rồi khởi động để test", Phase 3–7 �
   - Upload PNG thật và file giả mạo.
   - Xem ảnh khi chưa đăng nhập → 401.
 - Chưa kiểm chứng: gửi ảnh qua Zalo thật — cần test với tài khoản phụ.
+
+### Bổ sung — tự thu hồi tin trước đó (2026-12-01)
+- Mỗi nhóm có công tắc *"Thu hồi tin trước đó khi gửi tin mới"*. Cấu hình mới bật sẵn công tắc này.
+- **Khi nào thu hồi:** chỉ sau khi tin mới **gửi thành công**. Worker thu hồi tin `sent` gần nhất trong cùng nhóm, cùng adapter, chưa từng thu hồi. Lỗi thu hồi không ảnh hưởng trạng thái tin mới.
+- **zca-js:**
+  - Gửi xong lưu toàn bộ `msgId`.
+  - Gọi `getGroupChatHistory(groupId, 50)` ngay sau khi gửi để lấy `cliMsgId`. Lúc thu hồi, nếu vẫn thiếu thì tra lại với 100 tin gần nhất.
+  - Thu hồi bằng `api.undo({ msgId, cliMsgId }, groupId, ThreadType.Group)`.
+- Lịch sử gửi hiển thị "Đã thu hồi HH:mm", "Thu hồi một phần" hoặc "Thu hồi lỗi" (di chuột để xem lý do).
+- Test: unit **44/44** (thêm 6 test adapter zca với api giả), integration **31/31** (thu hồi thành công liên tiếp, tắt thu hồi, gửi mới lỗi thì không thu hồi, thu hồi lỗi được ghi nhận).
+- **Chưa kiểm chứng với Zalo thật:**
+  - Giới hạn thời gian thu hồi của Zalo.
+  - Có tìm thấy tin trong `getGroupChatHistory` ở nhóm đông tin không.
+  - Mã lỗi khi quá hạn thu hồi.

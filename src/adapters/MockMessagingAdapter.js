@@ -72,9 +72,22 @@ export class MockMessagingAdapter {
     if (mode === 'fail') throw new DeliveryRejectedError('[mock] Zalo từ chối gửi', { code: 'MOCK_REJECTED' });
     if (mode === 'timeout') throw new DeliveryUncertainError('[mock] Hết thời gian chờ phản hồi', { code: 'MOCK_TIMEOUT' });
     const messageId = `mock-${Date.now()}-${randomInt(1000, 9999)}`;
+    const refs = [{ msgId: messageId, cliMsgId: `cli-${messageId}` }];
+    for (let i = 1; i < attachments.length; i += 1) refs.push({ msgId: `${messageId}-${i}`, cliMsgId: `cli-${messageId}-${i}` });
     this.sent.push({ zaloGroupId, text, attachments: attachments.length, messageId });
     this.log?.info('[mock] Đã "gửi" tin', { zaloGroupId, length: [...(text ?? '')].length, images: attachments.length, messageId });
-    return { messageId };
+    return { messageId, refs };
+  }
+
+  async resolveRefs(_zaloGroupId, refs) {
+    return refs;
+  }
+
+  async recallGroupMessages(zaloGroupId, refs) {
+    this.recalled = this.recalled ?? [];
+    this.recalled.push({ zaloGroupId, refs });
+    this.log?.info('[mock] Đã "thu hồi" tin', { zaloGroupId, count: refs.length });
+    return { recalled: refs.length, total: refs.length, error: null };
   }
 
   async checkSession() {

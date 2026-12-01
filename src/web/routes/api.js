@@ -104,6 +104,7 @@ export function apiRoutes() {
         startAtLocal: toVNLocalInput(new Date(autoMessage.start_at)),
         nextRunAt: autoMessage.next_run_at,
         enabled: !!autoMessage.is_enabled,
+        recallPrevious: !!autoMessage.recall_previous,
         pausedReason: autoMessage.paused_reason,
         consecutiveFailures: autoMessage.consecutive_failures,
         lastSentAt: autoMessage.last_sent_at,

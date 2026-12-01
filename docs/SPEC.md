@@ -16,6 +16,7 @@ Phát triển và kiểm thử trên máy local, sau đó triển khai lên VPS.
 - Kết nối **1** tài khoản Zalo bằng QR, khôi phục phiên đã mã hóa sau khi restart.
 - Đồng bộ danh sách nhóm; admin **duyệt** từng nhóm trước khi được cấu hình gửi.
 - Mỗi nhóm: 1 cấu hình tin tự động gồm nội dung text và/hoặc **tối đa 5 ảnh** (JPG/PNG/WebP, ≤ 10 MB/ảnh), chu kỳ (phút), giờ bắt đầu, bật/tạm dừng.
+- Tùy chọn theo nhóm: **tự thu hồi tin trước đó** khi tin mới gửi thành công (nhóm chỉ còn tin mới nhất).
 - Gửi thử ngay 1 lần ("Gửi thử") — đi qua worker, không gửi trực tiếp từ web.
 - Lịch sử gửi, nhật ký thao tác (audit log), cài đặt hệ thống, **dừng khẩn cấp**.
 - Trạng thái kết nối Zalo và worker hiển thị realtime.

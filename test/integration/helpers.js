@@ -47,11 +47,11 @@ export async function seedGroup(db, { zaloGroupId = String(Date.now()) + Math.fl
   return { id: res.insertId, zaloGroupId };
 }
 
-export async function seedAutoMessage(db, groupId, { content = 'Xin chào', interval = 30, startAt = new Date(Date.now() - 60_000), nextRunAt = startAt, enabled = true } = {}) {
+export async function seedAutoMessage(db, groupId, { content = 'Xin chào', interval = 30, startAt = new Date(Date.now() - 60_000), nextRunAt = startAt, enabled = true, recall = false } = {}) {
   const [res] = await db.execute(
-    `INSERT INTO group_auto_messages (group_id, content, interval_minutes, start_at, next_run_at, is_enabled)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [groupId, content, interval, startAt, nextRunAt, enabled ? 1 : 0],
+    `INSERT INTO group_auto_messages (group_id, content, interval_minutes, start_at, next_run_at, is_enabled, recall_previous)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [groupId, content, interval, startAt, nextRunAt, enabled ? 1 : 0, recall ? 1 : 0],
   );
   return res.insertId;
 }

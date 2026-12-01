@@ -45,7 +45,10 @@
           </td>
           <td class="small text-nowrap"><%= labels.JOB_KIND[j.kind] %><% if (j.adapter === 'mock') { %> <span class="tag-sim">giả lập</span><% } %></td>
           <td><span class="state state-<%= j.status %>"><%= st.text %></span>
-            <% if (j.review_outcome) { %><div class="small text-body-secondary"><%= j.review_outcome === 'confirmed_sent' ? 'Đã xác nhận: có tới' : 'Đã xác nhận: không tới' %></div><% } %></td>
+            <% if (j.review_outcome) { %><div class="small text-body-secondary"><%= j.review_outcome === 'confirmed_sent' ? 'Đã xác nhận: có tới' : 'Đã xác nhận: không tới' %></div><% } %>
+            <% if (j.recall_status) { const rl = { recalled: 'Đã thu hồi', partial: 'Thu hồi một phần', failed: 'Thu hồi lỗi' }[j.recall_status]; %>
+              <div class="small text-nowrap <%= j.recall_status === 'recalled' ? 'text-body-secondary' : 'text-danger' %>" title="<%= j.recall_error ?? (j.recalled_at ? formatVN(j.recalled_at) : '') %>"><i class="bi bi-arrow-counterclockwise"></i> <%= rl %><% if (j.recalled_at) { %> <%= vnClock(j.recalled_at).time %><% } %></div>
+            <% } %></td>
           <td class="small text-nowrap d-none d-md-table-cell"><%= formatVN(j.scheduled_for) %></td>
           <td class="small text-nowrap"><%= formatVN(j.started_at) || '—' %></td>
           <td class="small d-none d-lg-table-cell cell-truncate-lg" title="<%= j.error_message ?? '' %>">

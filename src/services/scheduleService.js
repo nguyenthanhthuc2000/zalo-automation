@@ -84,6 +84,7 @@ export async function saveAutoMessage(groupId, body, { userId, ip }) {
       startAt: input.startAt,
       nextRunAt,
       enabled: input.enabled,
+      recallPrevious: input.recallPrevious,
       pausedReason: input.enabled ? null : 'manual',
       consecutiveFailures: input.enabled && !existing?.is_enabled ? 0 : (existing?.consecutive_failures ?? 0),
       userId,
@@ -98,7 +99,7 @@ export async function saveAutoMessage(groupId, body, { userId, ip }) {
     const attachmentCount = await bindAttachments(conn, id, input.attachmentIds, userId);
     await insertAudit(conn, {
       userId, ip, action: existing ? 'auto_message.update' : 'auto_message.create', entityType: 'group', entityId: groupId,
-      details: { intervalMinutes: input.intervalMinutes, startAt: input.startAt, enabled: input.enabled, length: [...input.content].length, attachments: attachmentCount },
+      details: { intervalMinutes: input.intervalMinutes, startAt: input.startAt, enabled: input.enabled, length: [...input.content].length, attachments: attachmentCount, recallPrevious: input.recallPrevious },
     });
     return findAutoMessageByGroup(conn, groupId).then((r) => r ?? { id });
   });

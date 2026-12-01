@@ -57,6 +57,7 @@ function parseAutoMessageRaw(body, { minIntervalMinutes }) {
     enabled: z.preprocess((v) => v === true || v === 'true' || v === 'on' || v === '1', z.boolean()),
     version: z.coerce.number().int().min(1).optional(),
     attachmentIds: z.array(z.coerce.number().int().positive()).max(5, 'Tối đa 5 ảnh mỗi tin').default([]),
+    recallPrevious: z.preprocess((v) => v === true || v === 'true' || v === 'on' || v === '1', z.boolean()).default(false),
   });
   return parseOrThrow(schema, body);
 }

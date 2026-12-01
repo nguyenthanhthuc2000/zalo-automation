@@ -1,7 +1,7 @@
 // zalo_groups + group_auto_messages (mỗi nhóm tối đa 1 cấu hình tin).
 
 const GAM_COLS = `gam.id AS gam_id, gam.content, gam.interval_minutes, gam.start_at, gam.next_run_at,
-  gam.is_enabled, gam.paused_reason, gam.consecutive_failures, gam.last_sent_at, gam.version,
+  gam.is_enabled, gam.recall_previous, gam.paused_reason, gam.consecutive_failures, gam.last_sent_at, gam.version,
   (SELECT COUNT(*) FROM message_attachments ma WHERE ma.auto_message_id = gam.id) AS attachment_count,
   (SELECT ma.id FROM message_attachments ma WHERE ma.auto_message_id = gam.id ORDER BY ma.position, ma.id LIMIT 1) AS first_attachment_id`;
 
@@ -87,9 +87,9 @@ export async function findAutoMessageByGroup(db, groupId, { forUpdate = false } 
 export async function insertAutoMessage(db, v) {
   const [res] = await db.execute(
     `INSERT INTO group_auto_messages
-       (group_id, content, interval_minutes, start_at, next_run_at, is_enabled, paused_reason, created_by, updated_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [v.groupId, v.content, v.intervalMinutes, v.startAt, v.nextRunAt, v.enabled ? 1 : 0, v.pausedReason, v.userId, v.userId],
+       (group_id, content, interval_minutes, start_at, next_run_at, is_enabled, recall_previous, paused_reason, created_by, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [v.groupId, v.content, v.intervalMinutes, v.startAt, v.nextRunAt, v.enabled ? 1 : 0, v.recallPrevious ? 1 : 0, v.pausedReason, v.userId, v.userId],
   );
   return res.insertId;
 }
@@ -97,10 +97,10 @@ export async function insertAutoMessage(db, v) {
 export async function updateAutoMessage(db, id, v) {
   await db.execute(
     `UPDATE group_auto_messages
-        SET content = ?, interval_minutes = ?, start_at = ?, next_run_at = ?, is_enabled = ?, paused_reason = ?,
+        SET content = ?, interval_minutes = ?, start_at = ?, next_run_at = ?, is_enabled = ?, recall_previous = ?, paused_reason = ?,
             consecutive_failures = ?, updated_by = ?, version = version + 1, updated_at = UTC_TIMESTAMP(3)
       WHERE id = ?`,
-    [v.content, v.intervalMinutes, v.startAt, v.nextRunAt, v.enabled ? 1 : 0, v.pausedReason,
+    [v.content, v.intervalMinutes, v.startAt, v.nextRunAt, v.enabled ? 1 : 0, v.recallPrevious ? 1 : 0, v.pausedReason,
       v.consecutiveFailures, v.userId, id],
   );
 }

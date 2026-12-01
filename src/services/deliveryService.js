@@ -62,8 +62,9 @@ export async function claimManualJob(db, { adapterKind, now = new Date() }) {
     );
     const [rows] = await conn.query(
       `SELECT j.id, j.auto_message_id, j.group_id, j.kind, j.scheduled_for, j.content_snapshot, j.attachments_snapshot,
-              g.zalo_group_id, g.is_approved, g.is_present
+              g.zalo_group_id, g.is_approved, g.is_present, COALESCE(gam.recall_previous, 0) AS recall_previous
          FROM message_jobs j JOIN zalo_groups g ON g.id = j.group_id
+         LEFT JOIN group_auto_messages gam ON gam.id = j.auto_message_id
         WHERE j.kind = 'manual' AND j.status = 'pending'
         ORDER BY j.id ASC LIMIT 1
         FOR UPDATE OF j SKIP LOCKED`,
@@ -93,7 +94,7 @@ export async function claimManualJob(db, { adapterKind, now = new Date() }) {
 export async function claimScheduledJob(db, settings, { adapterKind, now = new Date() }) {
   return withTransaction(async (conn) => {
     const [rows] = await conn.query(
-      `SELECT gam.id, gam.group_id, gam.content, gam.interval_minutes, gam.start_at, gam.next_run_at,
+      `SELECT gam.id, gam.group_id, gam.content, gam.interval_minutes, gam.start_at, gam.next_run_at, gam.recall_previous,
               g.zalo_group_id
          FROM group_auto_messages gam
          JOIN zalo_groups g ON g.id = gam.group_id
@@ -148,7 +149,7 @@ export async function claimScheduledJob(db, settings, { adapterKind, now = new D
       job: {
         id: jobId, auto_message_id: row.id, group_id: row.group_id, kind: 'scheduled', scheduled_for: slot,
         content_snapshot: row.content, attachments_snapshot: attachments.length ? attachments : null,
-        zalo_group_id: row.zalo_group_id, adapter: adapterKind,
+        zalo_group_id: row.zalo_group_id, adapter: adapterKind, recall_previous: row.recall_previous,
       },
     };
   });
@@ -185,8 +186,14 @@ export async function executeJob({ db, sender, runtime, settings, log, cfg }, jo
   }
 
   try {
-    const { messageId } = await sender.sendGroupText(job.zalo_group_id, job.content_snapshot, attachments);
-    await finishJob(db, job.id, { status: 'sent', messageId });
+    const result = await sender.sendGroupText(job.zalo_group_id, job.content_snapshot, attachments);
+    const { messageId } = result;
+    let refs = result.refs ?? [{ msgId: messageId }];
+    // Cần cliMsgId để thu hồi sau này → tra ngay khi tin còn mới (best-effort)
+    if (job.recall_previous && typeof sender.resolveRefs === 'function') {
+      refs = await sender.resolveRefs(job.zalo_group_id, refs).catch(() => refs);
+    }
+    await finishJob(db, job.id, { status: 'sent', messageId, refs });
     if (job.kind === 'scheduled') {
       await db.execute(
         `UPDATE group_auto_messages SET consecutive_failures = 0, last_sent_at = UTC_TIMESTAMP(3) WHERE id = ?`,
@@ -194,6 +201,7 @@ export async function executeJob({ db, sender, runtime, settings, log, cfg }, jo
       );
     }
     log?.info('Đã gửi', { jobId: job.id, groupId: job.group_id, adapter: job.adapter });
+    if (job.recall_previous) await recallPrevious({ db, sender, log }, job);
     return 'sent';
   } catch (err) {
     const message = safeErrorMessage(err, 500);
@@ -224,12 +232,61 @@ export async function executeJob({ db, sender, runtime, settings, log, cfg }, jo
   }
 }
 
-async function finishJob(db, id, { status, messageId = null, code = null, message = null }) {
+async function finishJob(db, id, { status, messageId = null, refs = null, code = null, message = null }) {
   await db.execute(
-    `UPDATE message_jobs SET status = ?, zalo_msg_id = ?, error_code = ?, error_message = ?, finished_at = UTC_TIMESTAMP(3)
+    `UPDATE message_jobs SET status = ?, zalo_msg_id = ?, zalo_msg_refs = CAST(? AS JSON), error_code = ?, error_message = ?,
+            finished_at = UTC_TIMESTAMP(3)
       WHERE id = ?`,
-    [status, messageId, code, message, id],
+    [status, messageId, refs ? JSON.stringify(refs) : null, code, message, id],
   );
+}
+
+/**
+ * Thu hồi tin gần nhất app đã gửi vào cùng nhóm (cùng adapter), sau khi tin mới gửi thành công.
+ * Lỗi thu hồi KHÔNG ảnh hưởng trạng thái của tin mới.
+ */
+export async function recallPrevious({ db, sender, log }, job) {
+  let prev;
+  try {
+    const [rows] = await db.execute(
+      `SELECT id, zalo_msg_id, zalo_msg_refs FROM message_jobs
+        WHERE group_id = ? AND id <> ? AND status = 'sent' AND recall_status IS NULL AND adapter = ?
+        ORDER BY finished_at DESC, id DESC LIMIT 1`,
+      [job.group_id, job.id, job.adapter],
+    );
+    prev = rows[0];
+    if (!prev) return null;
+    const refs = Array.isArray(prev.zalo_msg_refs) && prev.zalo_msg_refs.length
+      ? prev.zalo_msg_refs
+      : (prev.zalo_msg_id ? [{ msgId: String(prev.zalo_msg_id) }] : []);
+    let status = 'failed';
+    let error = null;
+    if (!refs.length || typeof sender.recallGroupMessages !== 'function') {
+      error = 'Không có mã tin để thu hồi';
+    } else {
+      const r = await sender.recallGroupMessages(job.zalo_group_id, refs);
+      status = r.recalled === r.total ? 'recalled' : (r.recalled > 0 ? 'partial' : 'failed');
+      error = r.error;
+    }
+    await db.execute(
+      'UPDATE message_jobs SET recall_status = ?, recalled_at = UTC_TIMESTAMP(3), recall_error = ? WHERE id = ?',
+      [status, error ? String(error).slice(0, 500) : null, prev.id],
+    );
+    await insertAudit(db, { action: 'job.recall', entityType: 'job', entityId: prev.id, details: { status, byJob: job.id, error } });
+    if (status !== 'recalled') log?.warn('Thu hồi tin trước chưa trọn vẹn', { jobId: prev.id, status, error });
+    else log?.info('Đã thu hồi tin trước', { jobId: prev.id, byJob: job.id });
+    return status;
+  } catch (e) {
+    const msg = safeErrorMessage(e, 300);
+    if (prev) {
+      await db.execute(
+        "UPDATE message_jobs SET recall_status = 'failed', recalled_at = UTC_TIMESTAMP(3), recall_error = ? WHERE id = ?",
+        [msg, prev.id],
+      ).catch(() => {});
+    }
+    log?.warn('Thu hồi tin trước lỗi', { message: msg });
+    return 'failed';
+  }
 }
 
 async function registerFailure(db, job, settings, log) {

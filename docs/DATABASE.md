@@ -245,3 +245,8 @@ Job hằng ngày (node-cron 03:00 VN) trong worker: xóa `message_jobs` và `aud
 - Bảng `message_attachments` (id, auto_message_id NULL = vừa tải lên chưa gắn, position, stored_name `<uuid>.<ext>`, original_name, mime, size_bytes, width, height, sha256, uploaded_by, created_at).
 - `message_jobs.attachments_snapshot JSON`: danh sách ảnh tại thời điểm gửi `[{ storedName, originalName, mime, size, width, height }]`.
 - File ảnh nằm trong `ATTACHMENTS_DIR` (mặc định `storage/attachments`), không nằm trong DB.
+
+## 7. Migration 003 — tự thu hồi tin trước
+- `group_auto_messages.recall_previous` (0/1).
+- `message_jobs.zalo_msg_refs JSON`: `[{ msgId, cliMsgId? }]`. Một lần gửi có thể tạo nhiều tin trên Zalo (chữ + từng ảnh). `cliMsgId` lấy từ `getGroupChatHistory`, vì zca-js không trả về khi gửi.
+- `message_jobs.recall_status` (`recalled` | `partial` | `failed`), `recalled_at`, `recall_error`.

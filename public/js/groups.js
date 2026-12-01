@@ -32,7 +32,7 @@
     function statusCell(g) {
       if (!g.gam_id) return h('span', { class: 'text-body-secondary small' }, 'Chưa cấu hình');
       const badge = g.is_enabled
-        ? h('span', { class: 'state state-sent' }, `Đang gửi, mỗi ${intervalText(g.interval_minutes)}`)
+        ? h('span', { class: 'state state-sent' }, `Đang gửi, mỗi ${intervalText(g.interval_minutes)}${g.recall_previous ? ', thu hồi tin cũ' : ''}`)
         : h('span', { class: `state ${g.paused_reason === 'manual' ? 'state-cancelled' : 'state-uncertain'}` }, PAUSED[g.paused_reason] ?? 'Tạm dừng');
       return badge;
     }
@@ -144,6 +144,7 @@
       interval: document.getElementById('gamInterval'),
       start: document.getElementById('gamStart'),
       enabled: document.getElementById('gamEnabled'),
+      recall: document.getElementById('gamRecall'),
     };
     const count = document.getElementById('gamCount');
     const previewList = document.getElementById('gamPreview');
@@ -230,6 +231,7 @@
         f.interval.min = String(data.minIntervalMinutes);
         f.start.value = gam?.startAtLocal ?? data.defaults.startAtLocal;
         f.enabled.checked = gam ? gam.enabled : true;
+        f.recall.checked = gam ? gam.recallPrevious : true;
         atts = (data.attachments ?? []).map((a) => ({ id: a.id, url: a.url, originalName: a.originalName }));
         renderAttachments();
         deleteBtn.classList.toggle('d-none', !gam);
@@ -262,6 +264,7 @@
           startAt: f.start.value,
           enabled: f.enabled.checked,
           attachmentIds: atts.map((a) => a.id),
+          recallPrevious: f.recall.checked,
           ...(current.version ? { version: current.version } : {}),
         });
         modal.hide();
