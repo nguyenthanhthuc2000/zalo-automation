@@ -13,7 +13,7 @@
 <div class="app-shell">
   <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
     <div class="offcanvas-header border-bottom">
-      <a class="brand" href="/" id="sidebarLabel"><i class="bi bi-send-check-fill"></i> Zalo Auto Sender</a>
+      <a class="brand" href="/" id="sidebarLabel"><span class="brand-mark"><i class="bi bi-send-fill"></i></span> Zalo Auto Sender</a>
       <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Đóng"></button>
     </div>
     <div class="offcanvas-body flex-column p-0">
@@ -32,8 +32,8 @@
           </a>
         <% } %>
       </nav>
-      <div class="mt-auto p-3 small text-body-secondary border-top">
-        Kết nối: <strong id="modeLabel"><%= mode === 'zca' ? 'Zalo thật (zca-js)' : 'Mock (giả lập)' %></strong>
+      <div class="mt-auto sidebar-foot">
+        Kết nối: <strong id="modeLabel"><%= mode === 'zca' ? 'Zalo thật' : 'Giả lập (mock)' %></strong>
       </div>
     </div>
   </aside>
@@ -44,10 +44,10 @@
         <i class="bi bi-list"></i>
       </button>
       <h1 class="h5 mb-0 me-auto text-truncate"><%= typeof title !== 'undefined' ? title : '' %></h1>
-      <div class="d-flex align-items-center gap-2 justify-content-end flex-shrink-0">
-        <span class="badge rounded-pill text-bg-secondary status-pill" id="zaloBadge" title="Kết nối Zalo"><i class="bi bi-chat-dots"></i> <span class="d-none d-sm-inline">Zalo…</span></span>
-        <span class="badge rounded-pill text-bg-secondary status-pill" id="workerBadge" title="Worker"><i class="bi bi-cpu"></i> <span class="d-none d-sm-inline">Worker…</span></span>
-        <a class="badge rounded-pill text-bg-warning text-decoration-none" id="mockBadge" href="/settings" title="Tin đang gửi giả lập, chưa gửi lên Zalo. Bật trong Cài đặt → Gửi thật"><%= mode === 'zca' ? 'Gửi: giả lập' : 'MOCK' %></a>
+      <div class="d-flex align-items-center gap-2 justify-content-end">
+        <span class="status-pill" id="zaloBadge" title="Kết nối Zalo"><span class="dot"></span><span class="d-none d-sm-inline">Zalo…</span></span>
+        <span class="status-pill" id="workerBadge" title="Worker"><span class="dot"></span><span class="d-none d-sm-inline">Worker…</span></span>
+        <a class="status-pill" data-tone="sim" id="mockBadge" href="/settings" title="Tin đang gửi giả lập, chưa gửi lên Zalo. Bật trong Cài đặt → Gửi thật"><span class="dot"></span><span>Gửi giả lập</span></a>
         <button type="button" class="btn btn-sm btn-outline-danger" id="emergencyBtn" data-enabled="false">
           <i class="bi bi-sign-stop"></i> <span class="d-none d-sm-inline">Dừng khẩn cấp</span>
         </button>
@@ -66,7 +66,7 @@
         </div>
       </div>
     </header>
-    <div class="alert alert-danger rounded-0 mb-0 d-none" id="emergencyBanner" role="alert">
-      <i class="bi bi-exclamation-octagon-fill"></i> <strong>Đang DỪNG KHẨN CẤP</strong> — worker không gửi tin nào cho tới khi bạn tắt.
+    <div class="emergency-banner d-none" id="emergencyBanner" role="alert">
+      <i class="bi bi-sign-stop-fill"></i> Đang dừng khẩn cấp. Không tin nào được gửi cho tới khi bạn bấm “Tiếp tục gửi”.
     </div>
     <main class="app-content">

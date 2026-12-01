@@ -173,3 +173,4 @@ Engines: `node >= 18` → tương thích Node 20.18.1. Không dùng gửi ảnh 
 | express-rate-limit | Chặn brute-force login |
 | zod | Validate env, form, payload |
 | bootstrap-icons | Icon, phục vụ từ local (không CDN) |
+| @fontsource/be-vietnam-pro | Font Be Vietnam Pro (OFL) cho giao diện tiếng Việt, phục vụ từ local qua `/assets/fonts` — không gọi Google Fonts, giữ CSP `font-src 'self'` |

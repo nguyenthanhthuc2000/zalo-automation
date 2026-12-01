@@ -8,16 +8,25 @@
   <link rel="stylesheet" href="/assets/icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body class="login-page">
-  <main class="login-card card shadow-sm">
-    <div class="card-body p-4 p-md-5">
-      <div class="text-center mb-4">
-        <div class="login-logo"><i class="bi bi-send-check-fill"></i></div>
-        <h1 class="h4 mt-3 mb-1">Zalo Auto Sender</h1>
-        <p class="text-body-secondary mb-0">Đăng nhập quản trị</p>
-      </div>
+<body>
+<div class="login-page">
+  <aside class="login-side" aria-hidden="true">
+    <span class="brand"><span class="brand-mark"><i class="bi bi-send-fill"></i></span> Zalo Auto Sender</span>
+    <div class="login-chat">
+      <div class="meta">Nhóm Phụ huynh lớp 5A · 07:30</div>
+      <div class="bubble">Nhắc các anh chị: thứ Sáu này lớp nghỉ học, thứ Hai đi học lại bình thường.</div>
+      <div class="meta">Nhóm Đội dự án · mỗi 2 giờ</div>
+      <div class="bubble">Mọi người cập nhật tiến độ vào bảng trước 17:00 nhé.</div>
+      <div class="bubble mine">Đã lên lịch cho 2 nhóm ✓</div>
+    </div>
+    <p>Mỗi nhóm một nội dung, một nhịp gửi riêng. Máy chủ vẫn gửi đúng giờ khi bạn đã tắt trình duyệt.</p>
+  </aside>
+  <main class="login-main">
+    <div class="login-card">
+      <h1>Đăng nhập</h1>
+      <p class="text-body-secondary mb-4">Dành cho quản trị viên.</p>
       <% if (error) { %>
-        <div class="alert alert-danger py-2" role="alert"><i class="bi bi-exclamation-triangle"></i> <%= error %></div>
+        <div class="alert alert-danger py-2" role="alert"><i class="bi bi-exclamation-circle"></i> <%= error %></div>
       <% } %>
       <form method="post" action="/login" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -29,10 +38,11 @@
           <label class="form-label" for="password">Mật khẩu</label>
           <input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
         </div>
-        <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</button>
+        <button class="btn btn-primary btn-lg w-100" type="submit">Đăng nhập</button>
       </form>
-      <p class="small text-body-secondary mt-4 mb-0 text-center">Chưa có tài khoản? Tạo bằng lệnh <code>npm run user:create</code></p>
+      <p class="small text-body-secondary mt-4 mb-0">Chưa có tài khoản? Tạo bằng lệnh <code>npm run user:create</code> trên máy chủ.</p>
     </div>
   </main>
+</div>
 </body>
 </html>

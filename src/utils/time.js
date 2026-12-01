@@ -58,3 +58,10 @@ export function fromVNLocalInput(text) {
 export function ceilToNextMinute(date = new Date()) {
   return new Date(Math.ceil((date.getTime() + 1) / MINUTE) * MINUTE);
 }
+
+/** { time: "14:05", day: "01/12" } theo giờ VN — dùng cho hiển thị gọn. */
+export function vnClock(date) {
+  const d = new Date(new Date(date).getTime() + VN_OFFSET_MINUTES * MINUTE);
+  const p = (n) => String(n).padStart(2, '0');
+  return { time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`, day: `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}` };
+}

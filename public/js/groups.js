@@ -32,9 +32,9 @@
     function statusCell(g) {
       if (!g.gam_id) return h('span', { class: 'text-body-secondary small' }, 'Chưa cấu hình');
       const badge = g.is_enabled
-        ? h('span', { class: 'badge text-bg-success' }, h('i', { class: 'bi bi-play-fill' }), ` mỗi ${intervalText(g.interval_minutes)}`)
-        : h('span', { class: `badge text-bg-${g.paused_reason === 'manual' ? 'secondary' : 'warning'}` }, PAUSED[g.paused_reason] ?? 'Tạm dừng');
-      return h('div', {}, badge, h('div', { class: 'msg-snippet', title: g.content }, g.content));
+        ? h('span', { class: 'state state-sent' }, `Đang gửi, mỗi ${intervalText(g.interval_minutes)}`)
+        : h('span', { class: `state ${g.paused_reason === 'manual' ? 'state-cancelled' : 'state-uncertain'}` }, PAUSED[g.paused_reason] ?? 'Tạm dừng');
+      return h('div', { class: 'd-flex flex-column gap-2 align-items-start' }, badge, h('div', { class: 'bubble bubble-sm bubble-clamp', title: g.content }, h('span', { class: 'clamp' }, g.content)));
     }
 
     function actionButtons(g) {
@@ -43,20 +43,20 @@
       if (!g.is_present) {
         btns.push(h('span', { class: 'badge text-bg-light border' }, 'Đã rời nhóm'));
       } else if (!g.is_approved) {
-        btns.push(h('button', { class: 'btn btn-sm btn-outline-primary', onclick: () => approve(g, true) }, h('i', { class: 'bi bi-check2' }), ' Duyệt'));
+        btns.push(h('button', { class: 'btn btn-sm btn-outline-primary', onclick: () => approve(g, true) }, 'Duyệt nhóm'));
       }
       if (sendable) {
-        btns.push(h('button', { class: 'btn btn-sm btn-primary', onclick: () => openModal(g) }, h('i', { class: 'bi bi-pencil-square' }), ' Cấu hình'));
+        btns.push(h('button', { class: 'btn btn-sm btn-primary', onclick: () => openModal(g) }, g.gam_id ? 'Sửa tin' : 'Soạn tin'));
         if (g.gam_id) {
           btns.push(g.is_enabled
-            ? h('button', { class: 'btn btn-sm btn-light', title: 'Tạm dừng', 'aria-label': 'Tạm dừng', onclick: () => simple(g, 'pause', 'Đã tạm dừng') }, h('i', { class: 'bi bi-pause-fill' }))
-            : h('button', { class: 'btn btn-sm btn-light', title: 'Tiếp tục', 'aria-label': 'Tiếp tục', onclick: () => simple(g, 'resume', 'Đã tiếp tục — mốc kế tiếp tính từ bây giờ') }, h('i', { class: 'bi bi-play-fill' })));
-          btns.push(h('button', { class: 'btn btn-sm btn-light', title: 'Gửi thử ngay', 'aria-label': 'Gửi thử ngay', onclick: (e) => testSend(g, e.currentTarget) }, h('i', { class: 'bi bi-send' })));
+            ? h('button', { class: 'btn btn-light btn-icon', title: 'Tạm dừng', 'aria-label': 'Tạm dừng', onclick: () => simple(g, 'pause', 'Đã tạm dừng') }, h('i', { class: 'bi bi-pause-fill' }))
+            : h('button', { class: 'btn btn-light btn-icon', title: 'Tiếp tục', 'aria-label': 'Tiếp tục', onclick: () => simple(g, 'resume', 'Đã tiếp tục — mốc kế tiếp tính từ bây giờ') }, h('i', { class: 'bi bi-play-fill' })));
+          btns.push(h('button', { class: 'btn btn-light btn-icon', title: 'Gửi thử ngay', 'aria-label': 'Gửi thử ngay', onclick: (e) => testSend(g, e.currentTarget) }, h('i', { class: 'bi bi-send' })));
         }
       }
       if (g.is_approved) {
         btns.push(h('div', { class: 'dropdown d-inline-block' },
-          h('button', { class: 'btn btn-sm btn-light', 'data-bs-toggle': 'dropdown', 'aria-expanded': 'false', 'aria-label': 'Thêm' }, h('i', { class: 'bi bi-three-dots-vertical' })),
+          h('button', { class: 'btn btn-light btn-icon', 'data-bs-toggle': 'dropdown', 'aria-expanded': 'false', 'aria-label': 'Thêm' }, h('i', { class: 'bi bi-three-dots-vertical' })),
           h('ul', { class: 'dropdown-menu dropdown-menu-end' },
             h('li', {}, h('button', { class: 'dropdown-item text-danger', onclick: () => approve(g, false) }, h('i', { class: 'bi bi-x-circle' }), ' Bỏ duyệt')))));
       }
@@ -69,11 +69,14 @@
       document.getElementById('groupsEmpty').classList.toggle('d-none', !empty);
       document.getElementById('groupsTableWrap').classList.toggle('d-none', empty);
       body.replaceChildren(...items.map((g) => h('tr', { class: g.is_present ? '' : 'opacity-50' },
-        h('td', {}, h('div', { class: 'group-name cell-truncate', title: g.name }, g.name), h('div', { class: 'group-meta text-nowrap' }, `ID ${g.zalo_group_id}`)),
-        h('td', { class: 'd-none d-md-table-cell' }, g.total_members ?? '—'),
+        h('td', {}, h('div', { class: 'd-flex align-items-center gap-2' },
+          h('span', { class: 'group-avatar', 'aria-hidden': 'true' }, [...(g.name ?? '?').trim()][0]?.toUpperCase() ?? '?'),
+          h('div', { class: 'min-w-0' },
+            h('div', { class: 'group-name cell-truncate', title: g.name }, g.name),
+            h('div', { class: 'group-meta text-nowrap' }, g.total_members != null ? `${g.total_members} thành viên` : `ID ${g.zalo_group_id}`)))),
         h('td', {}, g.is_approved
-          ? h('span', { class: 'badge text-bg-primary' }, h('i', { class: 'bi bi-shield-check' }), ' Đã duyệt')
-          : h('span', { class: 'badge text-bg-light border' }, 'Chưa duyệt')),
+          ? h('span', { class: 'state state-sending' }, 'Đã duyệt')
+          : h('span', { class: 'state state-cancelled' }, 'Chưa duyệt')),
         h('td', {}, statusCell(g)),
         h('td', { class: 'd-none d-lg-table-cell small text-nowrap' }, g.is_enabled && g.next_run_at
           ? h('span', { title: formatVN(g.next_run_at) }, formatVN(g.next_run_at), h('div', { class: 'text-body-secondary' }, relative(g.next_run_at)))
@@ -148,8 +151,12 @@
     const deleteBtn = document.getElementById('gamDelete');
     let current = null; // { group, version }
 
+    const bubble = document.getElementById('gamBubble');
     const updateCount = () => {
-      const n = [...f.content.value.trim()].length;
+      const text = f.content.value.trim();
+      bubble.textContent = text || 'Nội dung tin nhắn…';
+      bubble.classList.toggle('text-body-secondary', !text);
+      const n = [...text].length;
       count.textContent = n;
       count.parentElement.classList.toggle('text-danger', n > 2000);
     };

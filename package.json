@@ -23,6 +23,7 @@
     "pm2:reload": "pm2 reload ecosystem.config.cjs"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "5.3.0",
     "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2",
     "cookie-parser": "1.4.7",

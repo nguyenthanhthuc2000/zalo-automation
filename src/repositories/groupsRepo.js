@@ -141,7 +141,7 @@ export async function setNextRunAt(db, id, nextRunAt) {
 
 export async function listUpcoming(db, limit = 5) {
   const [rows] = await db.query(
-    `SELECT gam.id, gam.next_run_at, gam.interval_minutes, g.id AS group_id, g.name
+    `SELECT gam.id, gam.next_run_at, gam.interval_minutes, gam.content, g.id AS group_id, g.name
        FROM group_auto_messages gam JOIN zalo_groups g ON g.id = gam.group_id
       WHERE gam.is_enabled = 1 AND gam.next_run_at IS NOT NULL AND g.is_approved = 1 AND g.is_present = 1
       ORDER BY gam.next_run_at ASC LIMIT ?`,

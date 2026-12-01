@@ -13,7 +13,7 @@ import { pageRoutes } from './routes/pages.js';
 import { apiRoutes } from './routes/api.js';
 import { AppError } from '../utils/AppError.js';
 import { createLogger } from '../utils/logger.js';
-import { formatVN } from '../utils/time.js';
+import { formatVN, vnClock } from '../utils/time.js';
 import * as labels from './labels.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -54,6 +54,7 @@ export function createApp({ cfg, db }) {
   const staticOpts = { maxAge: cfg.isProduction ? '7d' : 0, index: false };
   app.use('/assets/bootstrap', express.static(path.join(ROOT, 'node_modules/bootstrap/dist'), staticOpts));
   app.use('/assets/icons', express.static(path.join(ROOT, 'node_modules/bootstrap-icons/font'), staticOpts));
+  app.use('/assets/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource/be-vietnam-pro/files'), { ...staticOpts, maxAge: '30d' }));
   app.use('/static', express.static(path.join(ROOT, 'public'), staticOpts));
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
@@ -107,6 +108,7 @@ export function createApp({ cfg, db }) {
     res.locals.user = req.session.user ?? null;
     res.locals.path = req.path;
     res.locals.formatVN = formatVN;
+    res.locals.vnClock = vnClock;
     res.locals.mode = cfg.ZALO_ADAPTER;
     res.locals.labels = labels;
     res.locals.scripts = [];

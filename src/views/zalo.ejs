@@ -6,14 +6,14 @@
     <div class="card">
       <div class="card-body p-4">
         <div class="d-flex align-items-center gap-3 mb-3">
-          <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-person-badge"></i></div>
+          <div class="group-avatar"><i class="bi bi-person"></i></div>
           <div class="me-auto">
             <div class="small text-body-secondary">Tài khoản Zalo</div>
             <div class="h5 mb-0" id="accountName"><%= account.display_name ?? 'Chưa kết nối' %></div>
           </div>
-          <span class="badge text-bg-<%= st.cls %> fs-6" id="accountStatus"><%= st.text %></span>
+          <% const stCls = { connected: 'sent', expired: 'failed', error: 'failed', connecting: 'sending' }[account.status] ?? 'cancelled'; %><span class="state state-<%= stCls %> fs-6" id="accountStatus"><%= st.text %></span>
         </div>
-        <dl class="row small mb-3">
+        <dl class="row small mb-3 kv">
           <dt class="col-sm-4 text-body-secondary fw-normal">Kết nối lúc</dt><dd class="col-sm-8"><%= formatVN(account.connected_at) || '—' %></dd>
           <dt class="col-sm-4 text-body-secondary fw-normal">Kiểm tra phiên gần nhất</dt><dd class="col-sm-8"><%= formatVN(account.last_checked_at) || '—' %></dd>
           <% if (account.last_error) { %>
@@ -34,7 +34,7 @@
       <div class="card-body p-4 text-center">
         <div id="qrLoading"><div class="spinner-border text-primary" role="status"></div><p class="mt-3 mb-0 text-body-secondary">Đang tạo mã QR…</p></div>
         <div id="qrBox" class="d-none">
-          <img id="qrImage" class="qr-image" alt="Mã QR đăng nhập Zalo">
+          <div class="qr-frame"><img id="qrImage" class="qr-image" alt="Mã QR đăng nhập Zalo"></div>
           <p class="mt-3 mb-1 fw-medium" id="qrHint">Mở app Zalo trên điện thoại → biểu tượng QR → quét mã này</p>
           <p class="small text-body-secondary mb-0">Mã hết hạn sau khoảng 100 giây và sẽ tự tạo lại (tối đa 3 lần).</p>
         </div>
@@ -46,9 +46,9 @@
   <div class="col-lg-5">
     <div class="card">
       <div class="card-body small">
-        <h2 class="h6"><i class="bi bi-info-circle text-primary"></i> Lưu ý</h2>
+        <h2 class="h6">Trước khi kết nối</h2>
         <ul class="mb-0 ps-3">
-          <li>Chế độ hiện tại: <strong><%= mode === 'zca' ? 'Zalo thật (zca-js)' : 'Mock — mã QR giả, tự xác nhận sau vài giây' %></strong>.</li>
+          <li>Chế độ hiện tại: <strong><%= mode === 'zca' ? 'Zalo thật' : 'giả lập (mã QR giả, tự xác nhận sau vài giây)' %></strong>.</li>
           <li>Ứng dụng dùng <strong>API Zalo không chính thức</strong>; hãy dùng tài khoản phụ.</li>
           <li>Thông tin đăng nhập được mã hóa AES-256-GCM và <strong>không bao giờ</strong> gửi về trình duyệt.</li>
           <li>Trên VPS: quét QR ngay trên dashboard của VPS để IP đăng nhập và IP gửi trùng nhau.</li>

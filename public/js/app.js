@@ -115,31 +115,33 @@
   const listeners = { status: [], job: [], command: [] };
   let lastStatus = null;
 
+  const TONE = { success: 'ok', warning: 'warn', danger: 'bad', info: 'warn', secondary: '' };
   function setBadge(id, text, cls) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.className = `badge rounded-pill text-bg-${cls} status-pill`;
-    el.querySelector('span').textContent = text;
+    el.dataset.tone = TONE[cls] ?? '';
+    el.title = text;
+    el.querySelector('span:last-child').textContent = text;
   }
 
   function renderStatus(s) {
     lastStatus = s;
     const [zt, zc] = ZALO[s.zalo.status] ?? [s.zalo.status, 'secondary'];
-    setBadge('zaloBadge', `Zalo: ${zt}`, zc);
-    setBadge('workerBadge', s.worker.online ? (s.worker.message ? `Worker: ${s.worker.message}` : 'Worker: đang chạy') : 'Worker: mất tín hiệu',
+    setBadge('zaloBadge', `Zalo ${zt.toLowerCase()}`, zc);
+    setBadge('workerBadge', s.worker.online ? (s.worker.message ? s.worker.message : 'Worker đang chạy') : 'Worker mất tín hiệu',
       s.worker.online ? (s.worker.message ? 'warning' : 'success') : 'danger');
     const mb = document.getElementById('mockBadge');
     if (mb) {
-      mb.textContent = s.realDelivery ? 'Gửi: THẬT' : (s.mode === 'zca' ? 'Gửi: giả lập' : 'MOCK');
-      mb.className = `badge rounded-pill text-decoration-none text-bg-${s.realDelivery ? 'danger' : 'warning'}`;
-      mb.title = s.realDelivery ? 'Tin đang được gửi THẬT lên Zalo' : 'Tin đang gửi giả lập, chưa gửi lên Zalo. Bật trong Cài đặt → Gửi thật';
+      mb.dataset.tone = s.realDelivery ? 'live' : 'sim';
+      mb.querySelector('span:last-child').textContent = s.realDelivery ? 'Đang gửi thật' : 'Gửi giả lập';
+      mb.title = s.realDelivery ? 'Tin đang được gửi thật lên Zalo' : 'Tin đang gửi giả lập, chưa gửi lên Zalo. Bật trong Cài đặt → Gửi thật';
     }
     document.getElementById('emergencyBanner')?.classList.toggle('d-none', !s.emergencyStop);
     const btn = document.getElementById('emergencyBtn');
     if (btn) {
       btn.dataset.enabled = String(s.emergencyStop);
       btn.className = `btn btn-sm ${s.emergencyStop ? 'btn-danger' : 'btn-outline-danger'}`;
-      btn.querySelector('span').textContent = s.emergencyStop ? 'Đang dừng — bấm để tiếp tục' : 'Dừng khẩn cấp';
+      btn.querySelector('span').textContent = s.emergencyStop ? 'Tiếp tục gửi' : 'Dừng khẩn cấp';
     }
     listeners.status.forEach((fn) => fn(s));
   }
