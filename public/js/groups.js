@@ -34,13 +34,7 @@
       const badge = g.is_enabled
         ? h('span', { class: 'state state-sent' }, `Đang gửi, mỗi ${intervalText(g.interval_minutes)}`)
         : h('span', { class: `state ${g.paused_reason === 'manual' ? 'state-cancelled' : 'state-uncertain'}` }, PAUSED[g.paused_reason] ?? 'Tạm dừng');
-      const count = Number(g.attachment_count) || 0;
-      const bubble = h('div', { class: 'bubble bubble-sm bubble-clamp d-flex gap-2 align-items-center', title: g.content },
-        g.first_attachment_id ? h('img', { class: 'thumb-sm', src: `/api/attachments/${g.first_attachment_id}/file`, alt: '', loading: 'lazy' }) : null,
-        h('div', { class: 'min-w-0' },
-          g.content ? h('span', { class: 'clamp' }, g.content) : null,
-          count ? h('div', { class: 'media-chip' }, h('i', { class: 'bi bi-image' }), `${count} ảnh`) : null));
-      return h('div', { class: 'd-flex flex-column gap-2 align-items-start' }, badge, bubble);
+      return badge;
     }
 
     function actionButtons(g) {
