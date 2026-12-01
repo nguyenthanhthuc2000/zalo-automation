@@ -2,7 +2,8 @@
 
 - MySQL **8.0+** (cần `FOR UPDATE SKIP LOCKED`, `CHECK`, `JSON`), InnoDB, `utf8mb4` / `utf8mb4_0900_ai_ci`.
 - Mọi cột thời gian là `DATETIME(3)` lưu **UTC**. Pool mysql2 đặt `timezone: 'Z'` và chạy `SET time_zone = '+00:00'` khi mở kết nối.
-- Chỉ dùng `pool.execute(sql, params)` (prepared statement). Không nối chuỗi giá trị vào SQL.
+- Chỉ dùng `execute(sql, params)` (prepared statement) hoặc `query(sql, params)` với placeholder (cho câu có `LIMIT ?`). Không nối chuỗi giá trị vào SQL; phần SQL động chỉ ghép từ chuỗi cố định trong code.
+- MySQL 8 dùng `caching_sha2_password`: kết nối TCP không TLS cần `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=1` — chỉ bật khi DB ở cùng máy (127.0.0.1) hoặc trong mạng Docker.
 - Migration: file `migrations/NNN_ten.sql`, chạy theo thứ tự bởi `scripts/migrate.js`, lưu lịch sử trong `schema_migrations`. Không sửa migration đã chạy; muốn đổi thì thêm file mới.
 
 ## 1. Sơ đồ quan hệ
@@ -115,6 +116,7 @@ CREATE TABLE message_jobs (
   finished_at         DATETIME(3) NULL,
   reviewed_by         BIGINT UNSIGNED NULL,           -- admin xác nhận job uncertain
   reviewed_at         DATETIME(3) NULL,
+  review_outcome      ENUM('confirmed_sent','confirmed_not_sent') NULL, -- kết quả admin kiểm tra job uncertain
   created_at          DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
   -- CHỐNG GỬI TRÙNG: mỗi mốc lịch của 1 nhóm chỉ có 1 job
   UNIQUE KEY uq_jobs_slot (group_id, kind, scheduled_for),

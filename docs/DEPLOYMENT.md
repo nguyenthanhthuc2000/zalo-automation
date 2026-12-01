@@ -41,7 +41,8 @@ Kiểm tra `bind-address = 127.0.0.1` trong `/etc/mysql/mysql.conf.d/mysqld.cnf`
 cd ~ && git clone https://github.com/nguyenthanhthuc2000/zalo-automation.git app && cd app
 npm ci --omit=dev
 cp .env.example .env && chmod 600 .env
-# Điền .env: NODE_ENV=production, APP_BASE_URL=https://<domain>, TRUST_PROXY=1,
+# Điền .env: NODE_ENV=production, APP_BASE_URL=https://<domain>, TRUST_PROXY=1, DB_HOST=127.0.0.1,
+# DB_ALLOW_PUBLIC_KEY_RETRIEVAL=1 (MySQL cùng máy),
 # DB_*, SESSION_SECRET, CSRF_SECRET, CREDENTIALS_ENCRYPTION_KEY (tạo mới, KHÔNG dùng lại khóa local)
 npm run migrate
 npm run user:create

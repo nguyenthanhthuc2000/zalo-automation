@@ -1,0 +1,91 @@
+<% scripts.push('groups.js') %>
+<%- include('partials/head') %>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="input-group search-box">
+    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+    <input class="form-control" id="groupSearch" placeholder="Tìm nhóm…" aria-label="Tìm nhóm" maxlength="100">
+  </div>
+  <select class="form-select w-auto" id="groupFilter" aria-label="Lọc">
+    <option value="">Tất cả nhóm</option>
+    <option value="1">Đã duyệt</option>
+    <option value="0">Chưa duyệt</option>
+  </select>
+  <button class="btn btn-primary ms-auto" id="syncBtn"><i class="bi bi-arrow-repeat"></i> Đồng bộ nhóm</button>
+</div>
+<p class="small text-body-secondary">
+  Chỉ nhóm <strong>đã duyệt</strong> mới cấu hình và gửi được. Chu kỳ tối thiểu hiện tại: <strong><%= settings.min_interval_minutes %> phút</strong>.
+  Khung giờ gửi: <strong><%= settings.send_window.enabled ? `${settings.send_window.start}–${settings.send_window.end}` : 'không giới hạn' %></strong>.
+</p>
+
+<div class="card">
+  <div id="groupsLoading" class="p-5 text-center"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Đang tải…</span></div></div>
+  <div id="groupsEmpty" class="empty-state d-none">
+    <i class="bi bi-people"></i>
+    <h2 class="h6">Chưa có nhóm nào</h2>
+    <p class="text-body-secondary">Kết nối Zalo rồi bấm <strong>Đồng bộ nhóm</strong> để lấy danh sách nhóm.</p>
+  </div>
+  <div class="table-responsive d-none" id="groupsTableWrap">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Nhóm</th><th class="d-none d-md-table-cell">Thành viên</th><th>Duyệt</th><th>Tin tự động</th><th class="d-none d-lg-table-cell">Lần gửi kế</th><th class="text-end">Thao tác</th></tr></thead>
+      <tbody id="groupsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal cấu hình tin -->
+<div class="modal fade" id="gamModal" tabindex="-1" aria-labelledby="gamModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content" id="gamForm" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="gamModalLabel">Cấu hình tin tự động</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div id="gamLoading" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>
+        <div id="gamFields" class="d-none">
+          <div class="alert alert-warning d-none" id="gamPausedInfo"></div>
+          <div class="mb-3">
+            <label class="form-label" for="gamContent">Nội dung tin nhắn</label>
+            <textarea class="form-control" id="gamContent" name="content" rows="7" maxlength="4000" required></textarea>
+            <div class="d-flex justify-content-between small mt-1">
+              <span class="text-danger" data-error="content"></span>
+              <span class="text-body-secondary ms-auto text-nowrap"><span id="gamCount">0</span>/2000 ký tự</span>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="gamInterval">Chu kỳ gửi</label>
+              <div class="input-group">
+                <input class="form-control" id="gamInterval" name="intervalMinutes" type="number" min="15" max="10080" step="1" required>
+                <span class="input-group-text">phút</span>
+              </div>
+              <div class="form-text" id="gamIntervalHint"></div>
+              <div class="invalid-feedback d-block" data-error="intervalMinutes"></div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="gamStart">Bắt đầu lúc (giờ VN)</label>
+              <input class="form-control" id="gamStart" name="startAt" type="datetime-local" required>
+              <div class="form-text">Các lần sau = giờ bắt đầu + k × chu kỳ.</div>
+              <div class="invalid-feedback d-block" data-error="startAt"></div>
+            </div>
+          </div>
+          <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="gamEnabled" name="enabled">
+            <label class="form-check-label" for="gamEnabled">Bật gửi tự động</label>
+          </div>
+          <div class="preview-box mt-3">
+            <div class="small text-body-secondary mb-1"><i class="bi bi-calendar-check"></i> 3 lần gửi kế tiếp</div>
+            <ul class="mb-0 small" id="gamPreview"><li class="text-body-secondary">—</li></ul>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger me-auto d-none" id="gamDelete"><i class="bi bi-trash"></i> Xóa cấu hình</button>
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+        <button type="submit" class="btn btn-primary" id="gamSave"><span class="spinner-border spinner-border-sm d-none" role="status"></span> Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="groupsConfig" data-min-interval="<%= settings.min_interval_minutes %>" hidden></div>
+<%- include('partials/foot') %>

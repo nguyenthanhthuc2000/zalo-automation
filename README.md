@@ -4,7 +4,7 @@
 
 > ⚠️ Dùng [zca-js](https://github.com/RFS-ADRENO/zca-js), một **API Zalo không chính thức**. Tài khoản có thể bị Zalo hạn chế. Chỉ dùng với tài khoản và nhóm mà bạn có quyền, ở tần suất thấp. Mặc định chạy **mock** (không gửi thật).
 
-**Trạng thái:** Phase 1 xong; Phase 2 đã có script kiểm chứng, đang chờ chạy với tài khoản thật ([hướng dẫn](docs/PHASE2_PROBE.md)). Xem [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Trạng thái:** Phase 1–7 xong, đã test ở chế độ mock. Chờ kiểm chứng với Zalo thật ([Phase 2](docs/PHASE2_PROBE.md)) và test local (Phase 8).
 
 ## Công nghệ
 Node.js 20.18.1 (ESM) · Express 5 · EJS · Bootstrap 5 · MySQL 8 (mysql2) · zca-js · node-cron · Socket.IO · express-session · PM2
@@ -38,7 +38,17 @@ docker compose --profile app run --rm web npm run user:create
 # Tùy chọn: Adminer xem DB tại http://127.0.0.1:8080
 docker compose --profile tools up -d
 ```
-Các cổng chỉ bind `127.0.0.1`. Xóa sạch DB local: `docker compose down -v`.
+Các cổng chỉ bind `127.0.0.1`.
+
+## Test nhanh sau khi khởi động
+1. Mở http://127.0.0.1:3000 → đăng nhập bằng tài khoản vừa tạo.
+2. **Kết nối Zalo** → *Kết nối bằng QR*. Ở chế độ mock, QR là giả và tự xác nhận sau ~5 giây.
+3. **Nhóm & tin tự động** → *Đồng bộ nhóm* (mock có 5 nhóm mẫu) → *Duyệt* → *Cấu hình*: nội dung, chu kỳ, giờ bắt đầu → *Lưu*.
+4. Bấm ✈ để *Gửi thử*, hoặc chờ tới mốc gửi. Xem kết quả ở **Lịch sử gửi**. Badge trên cùng cập nhật realtime.
+5. Thử **Dừng khẩn cấp**, **Cài đặt** (khung giờ, trần ngày…), và tắt/bật lại worker.
+
+**Chuyển sang Zalo thật:** đặt `ZALO_ADAPTER=zca` trong `.env` → khởi động lại → quét QR bằng tài khoản phụ → đồng bộ nhóm thật. Lúc này tin **vẫn chỉ giả lập**, cho tới khi bạn vào **Cài đặt → Gửi thật**, gõ `GUI THAT` để bật.
+ Xóa sạch DB local: `docker compose down -v`.
 
 ## Scripts
 | Lệnh | Mô tả |

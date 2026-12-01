@@ -1,0 +1,80 @@
+<% scripts.push('history.js') %>
+<%- include('partials/head') %>
+<form class="card card-body mb-3 filter-bar" method="get" action="/history">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">
+      <label class="form-label small" for="fGroup">Nhóm</label>
+      <select class="form-select" id="fGroup" name="group">
+        <option value="">Tất cả</option>
+        <% for (const g of groups) { %><option value="<%= g.id %>" <%= String(g.id) === query.group ? 'selected' : '' %>><%= g.name %></option><% } %>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="fStatus">Trạng thái</label>
+      <select class="form-select" id="fStatus" name="status">
+        <option value="">Tất cả</option>
+        <% for (const s of statuses) { %><option value="<%= s %>" <%= s === query.status ? 'selected' : '' %>><%= labels.JOB_STATUS[s].text %></option><% } %>
+      </select>
+    </div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="fFrom">Từ ngày</label><input class="form-control" type="date" id="fFrom" name="from" value="<%= query.from %>"></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="fTo">Đến ngày</label><input class="form-control" type="date" id="fTo" name="to" value="<%= query.to %>"></div>
+    <div class="col-6 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i> Lọc</button><a class="btn btn-light" href="/history" title="Xóa lọc"><i class="bi bi-x-lg"></i></a></div>
+  </div>
+</form>
+
+<div class="card">
+  <% if (!result.items.length) { %>
+    <div class="empty-state"><i class="bi bi-inbox"></i><h2 class="h6">Không có lần gửi nào</h2><p class="text-body-secondary mb-0">Thử đổi bộ lọc hoặc chờ tới mốc gửi kế tiếp.</p></div>
+  <% } else { %>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>#</th><th>Nhóm</th><th>Loại</th><th>Trạng thái</th><th class="d-none d-md-table-cell">Mốc lịch</th><th>Gửi lúc</th><th class="d-none d-lg-table-cell">Chi tiết</th><th></th></tr></thead>
+      <tbody>
+      <% for (const j of result.items) { const st = labels.JOB_STATUS[j.status]; %>
+        <tr class="<%= j.status === 'uncertain' && !j.review_outcome ? 'table-warning' : '' %>">
+          <td class="small text-body-secondary"><%= j.id %></td>
+          <td class="cell-truncate"><%= j.group_name %></td>
+          <td class="small"><%= labels.JOB_KIND[j.kind] %><% if (j.adapter === 'mock') { %> <span class="badge text-bg-light border">mock</span><% } %></td>
+          <td><span class="badge text-bg-<%= st.cls %>"><%= st.text %></span>
+            <% if (j.review_outcome) { %><div class="small text-body-secondary"><%= j.review_outcome === 'confirmed_sent' ? 'Đã xác nhận: có tới' : 'Đã xác nhận: không tới' %></div><% } %></td>
+          <td class="small text-nowrap d-none d-md-table-cell"><%= formatVN(j.scheduled_for) %></td>
+          <td class="small text-nowrap"><%= formatVN(j.started_at) || '—' %></td>
+          <td class="small d-none d-lg-table-cell cell-truncate-lg" title="<%= j.error_message ?? '' %>">
+            <% if (j.error_message) { %><span class="text-danger"><%= j.error_code %>: <%= j.error_message %></span><% } else if (j.zalo_msg_id) { %><span class="text-body-secondary">msgId <%= j.zalo_msg_id %></span><% } %>
+          </td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-light" data-action="view" data-content="<%= j.content_snapshot %>" title="Xem nội dung"><i class="bi bi-eye"></i></button>
+            <% if (j.status === 'uncertain' && !j.review_outcome) { %>
+              <button class="btn btn-sm btn-warning" data-action="review" data-id="<%= j.id %>"><i class="bi bi-check2-square"></i> Xác nhận</button>
+            <% } %>
+          </td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('partials/pager', { result, base: '/history', query }) %>
+  <% } %>
+</div>
+
+<div class="modal fade" id="contentModal" tabindex="-1" aria-labelledby="contentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="contentModalLabel">Nội dung đã gửi</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+    <div class="modal-body"><pre class="message-pre mb-0" id="contentBody"></pre></div>
+  </div></div>
+</div>
+
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="reviewModalLabel">Xác nhận lần gửi không chắc chắn</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+    <div class="modal-body">
+      <p>Hệ thống không biết tin này đã tới nhóm hay chưa (mất kết nối, hết thời gian chờ hoặc worker dừng giữa chừng). <strong>Ứng dụng sẽ không tự gửi lại.</strong></p>
+      <p class="mb-0">Mở nhóm trên Zalo, kiểm tra rồi chọn kết quả:</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-secondary" data-outcome="confirmed_not_sent">Không thấy tin</button>
+      <button class="btn btn-success" data-outcome="confirmed_sent">Tin đã tới</button>
+    </div>
+  </div></div>
+</div>
+<%- include('partials/foot') %>

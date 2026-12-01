@@ -1,0 +1,11 @@
+<% const pages = Math.max(1, Math.ceil(result.total / result.pageSize)); %>
+<% const qs = (p) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(query)) if (v) u.set(k, v); if (p > 1) u.set('page', p); const s = u.toString(); return s ? `${base}?${s}` : base; }; %>
+<div class="d-flex align-items-center justify-content-between p-3 border-top small">
+  <span class="text-body-secondary">Tổng <%= result.total %> dòng · trang <%= result.page %>/<%= pages %></span>
+  <% if (pages > 1) { %>
+  <nav aria-label="Phân trang"><ul class="pagination pagination-sm mb-0">
+    <li class="page-item <%= result.page <= 1 ? 'disabled' : '' %>"><a class="page-link" href="<%= qs(result.page - 1) %>">‹ Trước</a></li>
+    <li class="page-item <%= result.page >= pages ? 'disabled' : '' %>"><a class="page-link" href="<%= qs(result.page + 1) %>">Sau ›</a></li>
+  </ul></nav>
+  <% } %>
+</div>

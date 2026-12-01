@@ -1,0 +1,42 @@
+    </main>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" aria-live="polite"></div>
+
+<!-- Modal dừng khẩn cấp -->
+<div class="modal fade" id="emergencyModal" tabindex="-1" aria-labelledby="emergencyModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="emergencyForm" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="emergencyModalLabel">Dừng khẩn cấp</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div data-when="off">
+          <p>Worker sẽ <strong>ngừng gửi mọi tin</strong> (kể cả gửi thử) kể từ lần kiểm tra kế tiếp. Tối đa 1 tin đang gửi dở có thể vẫn hoàn tất.</p>
+          <label class="form-label" for="emergencyConfirm">Gõ <code>DUNG</code> để xác nhận</label>
+          <input class="form-control" id="emergencyConfirm" autocomplete="off">
+          <div class="invalid-feedback">Gõ chính xác DUNG</div>
+        </div>
+        <div data-when="on">
+          <p>Tắt dừng khẩn cấp: lịch của mọi nhóm đang bật sẽ được tính lại từ <strong>bây giờ</strong>, các mốc đã lỡ sẽ <strong>không gửi bù</strong>.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-danger" data-when="off"><i class="bi bi-sign-stop"></i> Dừng ngay</button>
+        <button type="submit" class="btn btn-primary" data-when="on"><i class="bi bi-play-fill"></i> Tiếp tục gửi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/socket.io/socket.io.min.js"></script>
+<script src="/static/js/app.js"></script>
+<% for (const s of scripts) { %><script src="/static/js/<%= s %>"></script>
+<% } %>
+</body>
+</html>

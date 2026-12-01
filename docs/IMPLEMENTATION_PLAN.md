@@ -99,3 +99,30 @@ Bổ sung riêng cho từng phase:
 **Ghi chú**
 - QR của zca-js hết hạn sau ~100 giây; script tự tạo lại tối đa 3 lần.
 - Từ chối trên điện thoại → `abort` → exit 2.
+
+### Phase 3–7 — App hoàn chỉnh chạy được ở chế độ mock (2026-12-01)
+
+Theo yêu cầu "làm tất cả rồi khởi động để test", Phase 3–7 được làm liền một lượt trên nhánh `feature/mvp`.
+
+**Đã làm**
+- **Phase 3:** config bằng zod (fail sớm khi thiếu secret), pool mysql2 (UTC), `migrations/001_init.sql` + `npm run migrate` (chạy lại không lỗi), logger JSON có redact, tiện ích giờ VN, Express 5 + helmet/CSP + static Bootstrap từ node_modules.
+- **Phase 4:** scrypt, `npm run user:create` (nhập ẩn, `--reset`), session MySQL (`zas.sid`, idle 120 phút, regenerate khi đăng nhập), CSRF double-submit, rate limit đăng nhập + khóa tài khoản sau 10 lần sai, audit log, Mock adapter (none/fail/timeout/auth_expired/random).
+- **Phase 5:** ZcaMessagingAdapter (QR, khôi phục phiên, nhóm, gửi, kiểm tra phiên, phân loại lỗi), QR qua Socket.IO (room riêng từng admin), lưu credential AES-256-GCM, worker nạp phiên qua `worker_commands`, đồng bộ/duyệt nhóm.
+- **Phase 6:** `nextRun` (neo lịch, không gửi bù, khung giờ tắt/bật/qua đêm), worker (claim `FOR UPDATE SKIP LOCKED` → gửi ngoài transaction → finalize), recovery `sending → uncertain`, guard (dừng khẩn cấp trước MỖI lần gửi, trần ngày, khoảng cách, phiên), tự tạm dừng sau N lỗi, gửi thử qua worker (giới hạn 60 giây), graceful shutdown, dọn dữ liệu 03:00, API cấu hình tin (optimistic lock), dừng khẩn cấp/cài đặt (tính lại lịch).
+- **Phase 7:** dashboard tiếng Việt (sidebar responsive, thẻ trạng thái, bảng, modal, toast, loading, empty state), realtime (web poll DB 3 giây → Socket.IO), JS client tách file, dựng DOM bằng `textContent`, đạt CSP không inline.
+
+**Kết quả kiểm tra (Node v20.18.1 + MySQL 8.0.46, không Docker)**
+- `npm test`: **35/35** (crypto, redact, nextRun, password, time).
+- `npm run test:integration`: **22/22**:
+  - I1 migrate idempotent; I2 hai worker claim song song chỉ ra 1 job; I3 chống trùng mốc; I4 recovery; I5 timeout → uncertain, không retry; I6 tự tạm dừng sau 3 lỗi; I7 hết phiên; I8 dừng khẩn cấp giữa chừng; I9 trần ngày; I10 nhóm chưa duyệt/đã rời; I11 trễ → bỏ qua, không gửi bù; khung giờ; I12 gửi thử; khoảng cách tối thiểu.
+  - HTTP: 302/401 khi chưa đăng nhập, CSP, sai/đúng mật khẩu, thiếu CSRF → 403, validate 422 tiếng Việt, version cũ → 409, HTML/JSON không chứa credential.
+- Chạy thật web + worker (mock): đăng nhập → kết nối QR mock → đồng bộ 5 nhóm → duyệt → cấu hình → gửi thử → gửi theo lịch (giữ khoảng cách 20 giây, mốc kế tiếp đúng lưới) → dừng khẩn cấp chặn gửi → tắt thì gửi tiếp → SIGTERM worker tắt gọn → job `sending` giả lập thành `uncertain` khi khởi động lại.
+- Kiểm thử UI bằng trình duyệt headless (công cụ kiểm thử ngoài dự án, không thêm vào dependency): 7 trang desktop + mobile 390 px, luồng QR → cài đặt → dừng khẩn cấp → modal cấu hình (gồm hiện lỗi validate). Không có lỗi JS hay vi phạm CSP.
+- `npm audit --omit=dev`: 0 lỗ hổng.
+
+**Giới hạn và vấn đề tồn đọng**
+- **Chưa chạy với Zalo thật.** `classifyZcaError` đang nhận diện lỗi "hết phiên" bằng heuristic. Cần kết quả Phase 2 (bước 6b) để thay bằng mã lỗi thật.
+- `docker-compose.yml` chưa được chạy trong môi trường build (không có Docker). Code đã chạy được trực tiếp với MySQL 8.0 + Node 20.18.1.
+- Thêm biến `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`: mysql2 3.26 yêu cầu biến này khi kết nối MySQL 8 qua TCP không có TLS.
+- Thêm cột `message_jobs.review_outcome` để lưu kết quả admin xác nhận job "không chắc chắn".
+- Giờ bắt đầu được chọn theo phút; nếu phút đó vừa trôi qua dưới 60 giây thì vẫn tính là mốc đầu tiên.

@@ -63,6 +63,8 @@ Ràng buộc validate: `content` dài 1–2000 ký tự sau khi trim; `intervalM
 ### Hệ thống
 | Method | Path | Body | Kết quả |
 |---|---|---|---|
+| GET | `/api/dashboard` | — | Dữ liệu trang tổng quan |
+| POST | `/api/settings/real-delivery` | `{ enabled, confirm: "GUI THAT" }` | Bật/tắt gửi thật (chỉ khi `ZALO_ADAPTER=zca`) |
 | GET | `/api/status` | — | `{ zalo, worker, emergencyStop, realDelivery, sentToday, dailyCap }` |
 | POST | `/api/emergency-stop` | `{ enabled: boolean, confirm: "DUNG" }` | 200. Khi tắt dừng khẩn cấp, `next_run_at` của mọi nhóm được tính lại > now |
 | PUT | `/api/settings` | các key cho phép | 200. Bật `real_delivery_enabled` yêu cầu `confirm: "GUI THAT"` và `ZALO_ADAPTER=zca` |
@@ -76,7 +78,8 @@ Kết nối dùng chung `express-session`; socket chưa đăng nhập bị từ 
 | `status:update` | admins | `{ zalo: {status, displayName}, worker: {status, heartbeatAgeSec, adapter, message}, emergencyStop, sentToday, dailyCap }` — chỉ phát khi có thay đổi |
 | `qr:generated` | admin:<id> | `{ image }` (data URL PNG) |
 | `qr:scanned` | admin:<id> | `{ displayName }` |
-| `qr:expired` / `qr:declined` | admin:<id> | `{}` |
+| `qr:expired` | admin:<id> | `{}` — đang tạo QR mới |
+| `qr:cancelled` | admin:<id> | `{ message }` — hủy / hết 3 phút / từ chối trên điện thoại |
 | `qr:success` | admin:<id> | `{ displayName }` |
 | `qr:error` | admin:<id> | `{ message }` (đã lọc) |
 | `job:updated` | admins | `{ id, groupId, status, finishedAt }` |

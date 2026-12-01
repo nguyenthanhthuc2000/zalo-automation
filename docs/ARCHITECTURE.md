@@ -86,7 +86,10 @@ Lỗi được chuẩn hóa thành 3 loại để worker quyết định:
 
 `MockMessagingAdapter` mô phỏng đủ 3 loại qua `MOCK_FAILURE_MODE`, có trễ ngẫu nhiên 200–800 ms, ghi nội dung "đã gửi" ra log (không ra mạng).
 
-Chọn adapter: dùng `ZcaMessagingAdapter` **chỉ khi** `ZALO_ADAPTER=zca` **và** setting `real_delivery_enabled = true`. Ngược lại dùng Mock. Worker đọc lại setting mỗi tick.
+Chọn adapter (đã hiện thực ở `src/adapters/index.js`):
+- **Kết nối** (QR, khôi phục phiên, đồng bộ nhóm) theo `ZALO_ADAPTER` (`mock` | `zca`).
+- **Gửi** chỉ dùng zca khi `ZALO_ADAPTER=zca` **và** setting `real_delivery_enabled = true`; ngược lại gửi qua Mock (job ghi `adapter='mock'`). Nhờ vậy có thể quét QR & đồng bộ nhóm thật trong khi tin vẫn chỉ giả lập. Worker đọc lại setting mỗi lần gửi.
+- Phân loại lỗi zca hiện dùng heuristic (`classifyZcaError`) — cập nhật theo mã lỗi thật sau Phase 2.
 
 ## 4. Luồng chính
 

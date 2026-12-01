@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Zalo Auto Sender</title>
+  <link rel="stylesheet" href="/assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body data-page="<%= path %>">
+<div class="app-shell">
+  <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
+    <div class="offcanvas-header border-bottom">
+      <a class="brand" href="/" id="sidebarLabel"><i class="bi bi-send-check-fill"></i> Zalo Auto Sender</a>
+      <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Đóng"></button>
+    </div>
+    <div class="offcanvas-body flex-column p-0">
+      <nav class="nav flex-column app-nav">
+        <% const items = [
+          ['/', 'bi-speedometer2', 'Tổng quan'],
+          ['/zalo', 'bi-qr-code', 'Kết nối Zalo'],
+          ['/groups', 'bi-people', 'Nhóm & tin tự động'],
+          ['/history', 'bi-clock-history', 'Lịch sử gửi'],
+          ['/audit', 'bi-journal-text', 'Nhật ký'],
+          ['/settings', 'bi-gear', 'Cài đặt'],
+        ]; %>
+        <% for (const [href, icon, label] of items) { %>
+          <a class="nav-link <%= path === href ? 'active' : '' %>" href="<%= href %>" <%= path === href ? 'aria-current=page' : '' %>>
+            <i class="bi <%= icon %>"></i><span><%= label %></span>
+          </a>
+        <% } %>
+      </nav>
+      <div class="mt-auto p-3 small text-body-secondary border-top">
+        Chế độ: <strong id="modeLabel"><%= mode === 'zca' ? 'Zalo thật (zca-js)' : 'Mock (giả lập)' %></strong>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <button class="btn btn-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <h1 class="h5 mb-0 me-auto text-truncate"><%= typeof title !== 'undefined' ? title : '' %></h1>
+      <div class="d-flex align-items-center gap-2 justify-content-end flex-shrink-0">
+        <span class="badge rounded-pill text-bg-secondary status-pill" id="zaloBadge" title="Kết nối Zalo"><i class="bi bi-chat-dots"></i> <span class="d-none d-sm-inline">Zalo…</span></span>
+        <span class="badge rounded-pill text-bg-secondary status-pill" id="workerBadge" title="Worker"><i class="bi bi-cpu"></i> <span class="d-none d-sm-inline">Worker…</span></span>
+        <span class="badge rounded-pill text-bg-warning d-none" id="mockBadge" title="Tin không gửi thật">MOCK</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="emergencyBtn" data-enabled="false">
+          <i class="bi bi-sign-stop"></i> <span class="d-none d-sm-inline">Dừng khẩn cấp</span>
+        </button>
+        <div class="dropdown">
+          <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><%= user.username %></span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li>
+              <form method="post" action="/logout" class="px-2">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="dropdown-item rounded" type="submit"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+    <div class="alert alert-danger rounded-0 mb-0 d-none" id="emergencyBanner" role="alert">
+      <i class="bi bi-exclamation-octagon-fill"></i> <strong>Đang DỪNG KHẨN CẤP</strong> — worker không gửi tin nào cho tới khi bạn tắt.
+    </div>
+    <main class="app-content">

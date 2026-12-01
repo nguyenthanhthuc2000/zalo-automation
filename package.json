@@ -16,7 +16,7 @@
     "user:create": "node --env-file=.env scripts/create-admin.js",
     "zalo:probe": "node --env-file=.env scripts/zalo-probe.js",
     "test": "node --test test/unit/*.test.js",
-    "test:integration": "node --env-file=.env.test --test test/integration/*.test.js",
+    "test:integration": "node --env-file=.env.test --test --test-concurrency=1 test/integration/*.test.js",
     "test:all": "npm test && npm run test:integration",
     "pm2:start": "pm2 start ecosystem.config.cjs",
     "pm2:reload": "pm2 reload ecosystem.config.cjs"

@@ -27,7 +27,7 @@
 
 ## 4. Web
 
-- **SQL injection:** chỉ `pool.execute` với placeholder. Tên cột/sort lấy từ whitelist. Lint/grep trong CI: cấm template string chứa `SELECT|INSERT|UPDATE|DELETE` có `${`.
+- **SQL injection:** chỉ `execute`/`query` với placeholder. Tên cột/sort lấy từ whitelist. Lint/grep trong CI: cấm template string chứa `SELECT|INSERT|UPDATE|DELETE` có `${`.
 - **XSS:** EJS chỉ dùng `<%= %>`. `<%- %>` chỉ dùng cho `include` partial. Nội dung tin hiển thị qua `textContent` ở client. CSP qua helmet: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss:; frame-ancestors 'none'; object-src 'none'`. Không inline script/style; Bootstrap phục vụ từ `node_modules` qua `/assets`.
 - **CSRF:** `csrf-csrf` (double-submit, cookie `__Host-` khi chạy HTTPS). Token nằm trong `<meta name="csrf-token">` để `fetch` dùng.
 - **Headers:** helmet mặc định + HSTS ở Nginx; `x-powered-by` tắt.

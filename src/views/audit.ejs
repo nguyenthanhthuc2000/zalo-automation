@@ -1,0 +1,34 @@
+<%- include('partials/head') %>
+<form class="card card-body mb-3" method="get" action="/audit">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4"><label class="form-label small" for="aAction">Hành động (tiền tố)</label><input class="form-control" id="aAction" name="action" value="<%= query.action %>" placeholder="vd: auth, group, auto_message"></div>
+    <div class="col-6 col-md-3"><label class="form-label small" for="aFrom">Từ ngày</label><input class="form-control" type="date" id="aFrom" name="from" value="<%= query.from %>"></div>
+    <div class="col-6 col-md-3"><label class="form-label small" for="aTo">Đến ngày</label><input class="form-control" type="date" id="aTo" name="to" value="<%= query.to %>"></div>
+    <div class="col-12 col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i> Lọc</button><a class="btn btn-light" href="/audit" title="Xóa lọc"><i class="bi bi-x-lg"></i></a></div>
+  </div>
+</form>
+<div class="card">
+  <% if (!result.items.length) { %>
+    <div class="empty-state"><i class="bi bi-journal"></i><h2 class="h6">Chưa có nhật ký</h2></div>
+  <% } else { %>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Thời gian</th><th>Người</th><th>Hành động</th><th>Đối tượng</th><th class="d-none d-lg-table-cell">Chi tiết</th><th class="d-none d-md-table-cell">IP</th></tr></thead>
+      <tbody>
+      <% for (const a of result.items) { %>
+        <tr>
+          <td class="small text-nowrap"><%= formatVN(a.created_at) %></td>
+          <td class="small"><%= a.username ?? 'hệ thống' %></td>
+          <td><code><%= a.action %></code></td>
+          <td class="small"><%= a.entity_type ? `${a.entity_type} #${a.entity_id}` : '' %></td>
+          <td class="small d-none d-lg-table-cell cell-truncate-lg text-body-secondary"><%= a.details ? JSON.stringify(a.details) : '' %></td>
+          <td class="small d-none d-md-table-cell text-body-secondary"><%= a.ip ?? '' %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('partials/pager', { result, base: '/audit', query }) %>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

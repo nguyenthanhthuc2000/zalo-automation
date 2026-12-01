@@ -1,0 +1,100 @@
+<% scripts.push('dashboard.js') %>
+<%- include('partials/head') %>
+<% const s = data.status; %>
+
+<% if (data.uncertain > 0) { %>
+<div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+  <i class="bi bi-question-octagon-fill fs-5"></i>
+  <div class="me-auto">Có <strong><%= data.uncertain %></strong> lần gửi <strong>không chắc chắn</strong> chưa được kiểm tra. Mở Zalo để xem tin có tới nhóm không, rồi xác nhận.</div>
+  <a class="btn btn-sm btn-warning" href="/history?status=uncertain">Xem</a>
+</div>
+<% } %>
+<% if (s.zalo.status !== 'connected') { %>
+<div class="alert alert-info d-flex align-items-center gap-2" role="alert">
+  <i class="bi bi-qr-code fs-5"></i>
+  <div class="me-auto">Chưa kết nối tài khoản Zalo — worker chưa gửi được tin.</div>
+  <a class="btn btn-sm btn-primary" href="/zalo">Kết nối</a>
+</div>
+<% } %>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-chat-dots"></i></div>
+      <div class="stat-label">Zalo</div>
+      <div class="stat-value" id="cardZalo"><%= labels.ZALO_STATUS[s.zalo.status]?.text ?? s.zalo.status %></div>
+      <div class="stat-sub text-truncate" id="cardZaloSub"><%= s.zalo.displayName ?? '—' %></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-cpu"></i></div>
+      <div class="stat-label">Worker</div>
+      <div class="stat-value" id="cardWorker"><%= s.worker.online ? 'Đang chạy' : 'Mất tín hiệu' %></div>
+      <div class="stat-sub text-truncate" id="cardWorkerSub"><%= s.worker.message ?? (s.realDelivery ? 'Gửi thật' : 'Gửi giả lập (mock)') %></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-send"></i></div>
+      <div class="stat-label">Đã gửi hôm nay</div>
+      <div class="stat-value"><span id="cardSent"><%= s.sentToday %></span><small class="text-body-secondary fs-6"> / <span id="cardCap"><%= s.dailyCap %></span></small></div>
+      <div class="progress progress-thin mt-2" role="progressbar" aria-label="Tỷ lệ so với trần ngày">
+        <div class="progress-bar" id="cardSentBar" data-pct="<%= Math.min(100, Math.round(100 * s.sentToday / Math.max(1, s.dailyCap))) %>"></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-icon bg-info-subtle text-info-emphasis"><i class="bi bi-people"></i></div>
+      <div class="stat-label">Nhóm đang chạy</div>
+      <div class="stat-value"><%= data.groups.active %><small class="text-body-secondary fs-6"> / <%= data.groups.approved %> đã duyệt</small></div>
+      <div class="stat-sub"><%= data.groups.total %> nhóm đã đồng bộ</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header bg-transparent d-flex align-items-center"><i class="bi bi-calendar-event me-2"></i><strong>Sắp gửi</strong></div>
+      <% if (!data.upcoming.length) { %>
+        <div class="empty-state small"><i class="bi bi-calendar-x"></i><p class="mb-2">Chưa có nhóm nào đang bật tin tự động.</p><a class="btn btn-sm btn-primary" href="/groups">Cấu hình nhóm</a></div>
+      <% } else { %>
+        <ul class="list-group list-group-flush">
+          <% for (const u of data.upcoming) { %>
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+              <div class="text-truncate"><div class="fw-medium text-truncate"><%= u.name %></div><div class="small text-body-secondary">mỗi <%= labels.intervalText(u.interval_minutes) %></div></div>
+              <span class="badge text-bg-light border" data-relative="<%= new Date(u.next_run_at).toISOString() %>"><%= formatVN(u.next_run_at) %></span>
+            </li>
+          <% } %>
+        </ul>
+      <% } %>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header bg-transparent d-flex align-items-center"><i class="bi bi-clock-history me-2"></i><strong>Gửi gần đây</strong><a class="ms-auto small" href="/history">Xem tất cả</a></div>
+      <% if (!data.recent.length) { %>
+        <div class="empty-state small"><i class="bi bi-inbox"></i><p class="mb-0">Chưa có lần gửi nào.</p></div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Nhóm</th><th>Loại</th><th>Trạng thái</th><th class="text-end">Thời gian</th></tr></thead>
+            <tbody>
+            <% for (const j of data.recent) { const st = labels.JOB_STATUS[j.status]; %>
+              <tr>
+                <td class="cell-truncate"><%= j.group_name %></td>
+                <td class="small"><%= labels.JOB_KIND[j.kind] %><% if (j.adapter === 'mock') { %> <span class="badge text-bg-light border">mock</span><% } %></td>
+                <td><span class="badge text-bg-<%= st.cls %>"><%= st.text %></span></td>
+                <td class="text-end small text-nowrap"><%= formatVN(j.started_at ?? j.scheduled_for) %></td>
+              </tr>
+            <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

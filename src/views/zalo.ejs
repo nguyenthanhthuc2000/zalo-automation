@@ -1,0 +1,61 @@
+<% scripts.push('zalo.js') %>
+<%- include('partials/head') %>
+<% const st = labels.ZALO_STATUS[account.status] ?? { text: account.status, cls: 'secondary' }; %>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-person-badge"></i></div>
+          <div class="me-auto">
+            <div class="small text-body-secondary">Tài khoản Zalo</div>
+            <div class="h5 mb-0" id="accountName"><%= account.display_name ?? 'Chưa kết nối' %></div>
+          </div>
+          <span class="badge text-bg-<%= st.cls %> fs-6" id="accountStatus"><%= st.text %></span>
+        </div>
+        <dl class="row small mb-3">
+          <dt class="col-sm-4 text-body-secondary fw-normal">Kết nối lúc</dt><dd class="col-sm-8"><%= formatVN(account.connected_at) || '—' %></dd>
+          <dt class="col-sm-4 text-body-secondary fw-normal">Kiểm tra phiên gần nhất</dt><dd class="col-sm-8"><%= formatVN(account.last_checked_at) || '—' %></dd>
+          <% if (account.last_error) { %>
+          <dt class="col-sm-4 text-body-secondary fw-normal">Lỗi gần nhất</dt><dd class="col-sm-8 text-danger"><%= account.last_error %></dd>
+          <% } %>
+        </dl>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-primary" id="connectBtn"><i class="bi bi-qr-code-scan"></i>
+            <%= account.status === 'connected' ? 'Kết nối lại (quét QR mới)' : 'Kết nối bằng QR' %></button>
+          <% if (account.status !== 'disconnected') { %>
+          <button class="btn btn-outline-danger" id="disconnectBtn"><i class="bi bi-plug"></i> Ngắt kết nối</button>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-3 d-none" id="qrCard">
+      <div class="card-body p-4 text-center">
+        <div id="qrLoading"><div class="spinner-border text-primary" role="status"></div><p class="mt-3 mb-0 text-body-secondary">Đang tạo mã QR…</p></div>
+        <div id="qrBox" class="d-none">
+          <img id="qrImage" class="qr-image" alt="Mã QR đăng nhập Zalo">
+          <p class="mt-3 mb-1 fw-medium" id="qrHint">Mở app Zalo trên điện thoại → biểu tượng QR → quét mã này</p>
+          <p class="small text-body-secondary mb-0">Mã hết hạn sau khoảng 100 giây và sẽ tự tạo lại (tối đa 3 lần).</p>
+        </div>
+        <button class="btn btn-light btn-sm mt-3" id="cancelQrBtn">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body small">
+        <h2 class="h6"><i class="bi bi-info-circle text-primary"></i> Lưu ý</h2>
+        <ul class="mb-0 ps-3">
+          <li>Chế độ hiện tại: <strong><%= mode === 'zca' ? 'Zalo thật (zca-js)' : 'Mock — mã QR giả, tự xác nhận sau vài giây' %></strong>.</li>
+          <li>Ứng dụng dùng <strong>API Zalo không chính thức</strong>; hãy dùng tài khoản phụ.</li>
+          <li>Thông tin đăng nhập được mã hóa AES-256-GCM và <strong>không bao giờ</strong> gửi về trình duyệt.</li>
+          <li>Trên VPS: quét QR ngay trên dashboard của VPS để IP đăng nhập và IP gửi trùng nhau.</li>
+          <li>Đăng xuất "Zalo Web" trong mục Thiết bị đăng nhập trên điện thoại sẽ làm phiên hết hạn.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · Zalo Auto Sender</title>
+  <link rel="stylesheet" href="/assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="login-page">
+  <main class="login-card card shadow-sm">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center mb-4">
+        <div class="login-logo"><i class="bi bi-send-check-fill"></i></div>
+        <h1 class="h4 mt-3 mb-1">Zalo Auto Sender</h1>
+        <p class="text-body-secondary mb-0">Đăng nhập quản trị</p>
+      </div>
+      <% if (error) { %>
+        <div class="alert alert-danger py-2" role="alert"><i class="bi bi-exclamation-triangle"></i> <%= error %></div>
+      <% } %>
+      <form method="post" action="/login" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-3">
+          <label class="form-label" for="username">Tên đăng nhập</label>
+          <input class="form-control form-control-lg" id="username" name="username" value="<%= username %>" autocomplete="username" required autofocus maxlength="50">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Mật khẩu</label>
+          <input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+        </div>
+        <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</button>
+      </form>
+      <p class="small text-body-secondary mt-4 mb-0 text-center">Chưa có tài khoản? Tạo bằng lệnh <code>npm run user:create</code></p>
+    </div>
+  </main>
+</body>
+</html>

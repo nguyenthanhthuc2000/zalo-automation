@@ -31,76 +31,76 @@ Quy ước:
 
 ## Phase 3 — Express + MySQL
 - [ ] P3.1 👤 Cài Docker Desktop, `cp .env.example .env` + `cp .env.test.example .env.test`, `docker compose up -d` (MySQL 8 + DB test tự tạo)
-- [ ] P3.2 `src/config/`: đọc & validate env bằng zod, fail sớm nếu thiếu secret
-- [ ] P3.3 `src/db/`: pool mysql2 (`timezone: 'Z'`, `SET time_zone='+00:00'`), helper `withTransaction`
-- [ ] P3.4 `migrations/001_init.sql` … theo `docs/DATABASE.md` + seed settings
-- [ ] P3.5 `scripts/migrate.js` + bảng `schema_migrations`, chạy lại không lỗi
-- [ ] P3.6 `src/utils/logger.js` + `redact()` + unit test
-- [ ] P3.7 `src/utils/time.js`: UTC ↔ Asia/Ho_Chi_Minh, format hiển thị
-- [ ] P3.8 `src/server.js`: Express, helmet, body limit, static `/assets` (Bootstrap từ node_modules), error handler, `/healthz`
-- [ ] P3.9 Layout EJS gốc (sidebar, topbar, toast container) — khung trống
-- [ ] P3.10 Integration test I1 (migrate từ DB trống, chạy lần 2)
-- [ ] P3.11 Báo cáo Phase 3
+- [x] P3.2 `src/config/`: đọc & validate env bằng zod, fail sớm nếu thiếu secret
+- [x] P3.3 `src/db/`: pool mysql2 (`timezone: 'Z'`, `SET time_zone='+00:00'`), helper `withTransaction`
+- [x] P3.4 `migrations/001_init.sql` … theo `docs/DATABASE.md` + seed settings
+- [x] P3.5 `scripts/migrate.js` + bảng `schema_migrations`, chạy lại không lỗi
+- [x] P3.6 `src/utils/logger.js` + `redact()` + unit test
+- [x] P3.7 `src/utils/time.js`: UTC ↔ Asia/Ho_Chi_Minh, format hiển thị
+- [x] P3.8 `src/server.js`: Express, helmet, body limit, static `/assets` (Bootstrap từ node_modules), error handler, `/healthz`
+- [x] P3.9 Layout EJS gốc (sidebar, topbar, toast container) — khung trống
+- [x] P3.10 Integration test I1 (migrate từ DB trống, chạy lần 2)
+- [x] P3.11 Báo cáo Phase 3
 
 ## Phase 4 — Xác thực admin & Mock adapter
-- [ ] P4.1 Hash mật khẩu scrypt (`hashPassword`, `verifyPassword`) + unit test
-- [ ] P4.2 `scripts/create-admin.js` (nhập mật khẩu ẩn, ≥ 12 ký tự)
-- [ ] P4.3 Session: express-session + express-mysql-session, cookie `zas.sid`, idle timeout, regenerate khi login
-- [ ] P4.4 CSRF (csrf-csrf + cookie-parser), token trong `<meta>` cho fetch
-- [ ] P4.5 Rate limit login + khóa tài khoản sau 10 lần sai
-- [ ] P4.6 Trang `/login`, `/logout`, middleware `requireAuth` (HTML → 302, API → 401)
-- [ ] P4.7 `auditService` + ghi `auth.login`, `auth.logout`, `auth.failed`
-- [ ] P4.8 `MessagingAdapter` interface + 3 lớp lỗi (`AuthExpired`, `DeliveryRejected`, `DeliveryUncertain`)
-- [ ] P4.9 `MockMessagingAdapter` với `MOCK_FAILURE_MODE` + unit test
-- [ ] P4.10 `adapters/index.js` chọn adapter (env + setting `real_delivery_enabled`)
-- [ ] P4.11 Test HTTP: chưa đăng nhập, thiếu CSRF, brute-force → 429, header CSP
-- [ ] P4.12 Báo cáo Phase 4
+- [x] P4.1 Hash mật khẩu scrypt (`hashPassword`, `verifyPassword`) + unit test
+- [x] P4.2 `scripts/create-admin.js` (nhập mật khẩu ẩn, ≥ 12 ký tự)
+- [x] P4.3 Session: express-session + express-mysql-session, cookie `zas.sid`, idle timeout, regenerate khi login
+- [x] P4.4 CSRF (csrf-csrf + cookie-parser), token trong `<meta>` cho fetch
+- [x] P4.5 Rate limit login + khóa tài khoản sau 10 lần sai
+- [x] P4.6 Trang `/login`, `/logout`, middleware `requireAuth` (HTML → 302, API → 401)
+- [x] P4.7 `auditService` + ghi `auth.login`, `auth.logout`, `auth.failed`
+- [x] P4.8 `MessagingAdapter` interface + 3 lớp lỗi (`AuthExpired`, `DeliveryRejected`, `DeliveryUncertain`)
+- [x] P4.9 `MockMessagingAdapter` với `MOCK_FAILURE_MODE` + unit test
+- [x] P4.10 `adapters/index.js` chọn adapter (env + setting `real_delivery_enabled`)
+- [x] P4.11 Test HTTP: chưa đăng nhập, thiếu CSRF, brute-force → 429, header CSP
+- [x] P4.12 Báo cáo Phase 4
 
 ## Phase 5 — Tích hợp Zalo
-- [ ] P5.1 `ZcaMessagingAdapter` (login, loginQR, listGroups, sendGroupText, checkSession) + map lỗi theo fixture Phase 2
-- [ ] P5.2 Socket.IO gắn session, room `admin:<id>` và `admins`
-- [ ] P5.3 `zaloService.startQrLogin`: 1 phiên QR tại một thời điểm, timeout 3 phút, emit `qr:*`
-- [ ] P5.4 Lưu credential mã hóa vào `zalo_account`, bỏ instance ở web, ghi lệnh `reload_session`
-- [ ] P5.5 Worker khung tối thiểu: khôi phục phiên khi khởi động, xử lý `worker_commands` (`reload_session`, `disconnect`, `sync_groups`), heartbeat
-- [ ] P5.6 Đồng bộ nhóm: upsert `zalo_groups`, đánh dấu `is_present=0` cho nhóm đã rời
-- [ ] P5.7 Trang `/zalo` (QR, trạng thái, ngắt kết nối) và `/groups` (danh sách, duyệt/bỏ duyệt)
-- [ ] P5.8 Kiểm tra phiên mỗi 10 phút → `expired` khi hết hạn
-- [ ] P5.9 Quét: HTML/JSON/log không chứa cookie, imei, userAgent
+- [x] P5.1 `ZcaMessagingAdapter` (login, loginQR, listGroups, sendGroupText, checkSession) + map lỗi theo fixture Phase 2
+- [x] P5.2 Socket.IO gắn session, room `admin:<id>` và `admins`
+- [x] P5.3 `zaloService.startQrLogin`: 1 phiên QR tại một thời điểm, timeout 3 phút, emit `qr:*`
+- [x] P5.4 Lưu credential mã hóa vào `zalo_account`, bỏ instance ở web, ghi lệnh `reload_session`
+- [x] P5.5 Worker khung tối thiểu: khôi phục phiên khi khởi động, xử lý `worker_commands` (`reload_session`, `disconnect`, `sync_groups`), heartbeat
+- [x] P5.6 Đồng bộ nhóm: upsert `zalo_groups`, đánh dấu `is_present=0` cho nhóm đã rời
+- [x] P5.7 Trang `/zalo` (QR, trạng thái, ngắt kết nối) và `/groups` (danh sách, duyệt/bỏ duyệt)
+- [x] P5.8 Kiểm tra phiên mỗi 10 phút → `expired` khi hết hạn
+- [x] P5.9 Quét: HTML/JSON/log không chứa cookie, imei, userAgent
 - [ ] P5.10 👤 Quét QR local, restart cả 2 process, xác nhận không mất phiên
-- [ ] P5.11 Báo cáo Phase 5
+- [x] P5.11 Báo cáo Phase 5
 
 ## Phase 6 — Lập lịch & worker
-- [ ] P6.1 `scheduling/nextRun.js` + unit test đầy đủ (viết TRƯỚC worker): neo lịch, không gửi bù, khung giờ tắt/bật/qua đêm
-- [ ] P6.2 Repository `group_auto_messages` + `message_jobs`
-- [ ] P6.3 Claim job theo lịch: `FOR UPDATE SKIP LOCKED`, bỏ qua khi trễ > grace hoặc ngoài khung giờ
-- [ ] P6.4 Send ngoài transaction với timeout; finalize `sent | failed | uncertain`
-- [ ] P6.5 Guard trước mỗi lần gửi: emergency stop, trần ngày, khoảng cách tối thiểu, nhóm còn duyệt
-- [ ] P6.6 Tự tạm dừng nhóm sau N lỗi liên tiếp; tạm dừng toàn bộ khi `AuthExpired`
-- [ ] P6.7 Recovery khi khởi động: `sending` → `uncertain`
-- [ ] P6.8 Gửi thử (`kind='manual'`, `pending`) qua worker, giới hạn 1 lần/60s/nhóm
-- [ ] P6.9 Graceful shutdown (SIGINT/SIGTERM), `worker_state`
-- [ ] P6.10 Cron dọn dẹp 03:00 VN theo `history_retention_days`
-- [ ] P6.11 API cấu hình tin: GET/PUT/pause/resume/delete/preview, optimistic lock `version`
-- [ ] P6.12 API emergency stop + settings (xác nhận "DUNG", "GUI THAT"), tính lại `next_run_at` khi tắt dừng khẩn cấp
-- [ ] P6.13 Integration test I2–I14 với Mock
-- [ ] P6.14 Báo cáo Phase 6
+- [x] P6.1 `scheduling/nextRun.js` + unit test đầy đủ (viết TRƯỚC worker): neo lịch, không gửi bù, khung giờ tắt/bật/qua đêm
+- [x] P6.2 Repository `group_auto_messages` + `message_jobs`
+- [x] P6.3 Claim job theo lịch: `FOR UPDATE SKIP LOCKED`, bỏ qua khi trễ > grace hoặc ngoài khung giờ
+- [x] P6.4 Send ngoài transaction với timeout; finalize `sent | failed | uncertain`
+- [x] P6.5 Guard trước mỗi lần gửi: emergency stop, trần ngày, khoảng cách tối thiểu, nhóm còn duyệt
+- [x] P6.6 Tự tạm dừng nhóm sau N lỗi liên tiếp; tạm dừng toàn bộ khi `AuthExpired`
+- [x] P6.7 Recovery khi khởi động: `sending` → `uncertain`
+- [x] P6.8 Gửi thử (`kind='manual'`, `pending`) qua worker, giới hạn 1 lần/60s/nhóm
+- [x] P6.9 Graceful shutdown (SIGINT/SIGTERM), `worker_state`
+- [x] P6.10 Cron dọn dẹp 03:00 VN theo `history_retention_days`
+- [x] P6.11 API cấu hình tin: GET/PUT/pause/resume/delete/preview, optimistic lock `version`
+- [x] P6.12 API emergency stop + settings (xác nhận "DUNG", "GUI THAT"), tính lại `next_run_at` khi tắt dừng khẩn cấp
+- [x] P6.13 Integration test I2–I14 với Mock
+- [x] P6.14 Báo cáo Phase 6
 
 ## Phase 7 — Dashboard
-- [ ] P7.1 Design token: màu chính `#0068FF`, `public/css/app.css`, sidebar responsive (collapse trên mobile)
-- [ ] P7.2 Trang Tổng quan: thẻ Zalo / Worker / Đã gửi hôm nay / Lần gửi kế tiếp, bảng 10 job gần nhất
-- [ ] P7.3 Trang Nhóm: tìm kiếm, lọc đã duyệt, modal cấu hình tin (đếm ký tự, preview 3 mốc kế tiếp, giờ VN)
-- [ ] P7.4 Trang Lịch sử: lọc nhóm/trạng thái/ngày, phân trang, xác nhận job `uncertain`
-- [ ] P7.5 Trang Nhật ký (audit) và Cài đặt (khung giờ bật/tắt, giới hạn, gửi thật)
-- [ ] P7.6 Nút Dừng khẩn cấp trên topbar + modal xác nhận
-- [ ] P7.7 Realtime: web poll DB 3s, emit `status:update`, `job:updated`, `command:done` khi có thay đổi
-- [ ] P7.8 Toast, loading state, empty state cho mọi bảng
-- [ ] P7.9 JS client tách file (không inline, đạt CSP), hiển thị nội dung qua `textContent`
-- [ ] P7.10 Kiểm tra trên 360px, 768px, 1280px
-- [ ] P7.11 Báo cáo Phase 7
+- [x] P7.1 Design token: màu chính `#0068FF`, `public/css/app.css`, sidebar responsive (collapse trên mobile)
+- [x] P7.2 Trang Tổng quan: thẻ Zalo / Worker / Đã gửi hôm nay / Lần gửi kế tiếp, bảng 10 job gần nhất
+- [x] P7.3 Trang Nhóm: tìm kiếm, lọc đã duyệt, modal cấu hình tin (đếm ký tự, preview 3 mốc kế tiếp, giờ VN)
+- [x] P7.4 Trang Lịch sử: lọc nhóm/trạng thái/ngày, phân trang, xác nhận job `uncertain`
+- [x] P7.5 Trang Nhật ký (audit) và Cài đặt (khung giờ bật/tắt, giới hạn, gửi thật)
+- [x] P7.6 Nút Dừng khẩn cấp trên topbar + modal xác nhận
+- [x] P7.7 Realtime: web poll DB 3s, emit `status:update`, `job:updated`, `command:done` khi có thay đổi
+- [x] P7.8 Toast, loading state, empty state cho mọi bảng
+- [x] P7.9 JS client tách file (không inline, đạt CSP), hiển thị nội dung qua `textContent`
+- [x] P7.10 Kiểm tra trên 360px, 768px, 1280px
+- [x] P7.11 Báo cáo Phase 7
 
 ## Phase 8 — Kiểm thử local
-- [ ] P8.1 `npm run test:all` xanh toàn bộ, chạy được cả trong container (`docker compose --profile app run --rm web npm run test:all`) lẫn trực tiếp trên máy
-- [ ] P8.1b Chạy thử 1 lần **không Docker** (Node 20.18.1 + MySQL cài trên máy hoặc VM) để chắc code không phụ thuộc Docker
+- [x] P8.1 `npm run test:all` xanh toàn bộ, chạy được cả trong container (`docker compose --profile app run --rm web npm run test:all`) lẫn trực tiếp trên máy
+- [x] P8.1b Chạy thử 1 lần **không Docker** (Node 20.18.1 + MySQL cài trên máy hoặc VM) để chắc code không phụ thuộc Docker
 - [ ] P8.2 👤 Mock 2 giờ với 3 nhóm (15/30/60 phút) → đối chiếu lịch sử
 - [ ] P8.3 👤 `kill -9` worker giữa chừng → không trùng, không gửi bù
 - [ ] P8.4 👤 Đóng trình duyệt 1 giờ → job vẫn chạy

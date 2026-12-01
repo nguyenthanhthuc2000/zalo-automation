@@ -1,0 +1,68 @@
+<% scripts.push('settings.js') %>
+<%- include('partials/head') %>
+<div class="row g-3">
+  <div class="col-xl-8">
+    <form class="card" id="settingsForm" novalidate>
+      <div class="card-header bg-transparent"><strong><i class="bi bi-sliders"></i> Giới hạn gửi</strong></div>
+      <div class="card-body">
+        <fieldset class="mb-4">
+          <legend class="h6">Khung giờ gửi</legend>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="swEnabled" name="send_window.enabled" <%= settings.send_window.enabled ? 'checked' : '' %>>
+            <label class="form-check-label" for="swEnabled">Chỉ gửi trong khung giờ (tắt = gửi 24/24)</label>
+          </div>
+          <div class="row g-2" id="windowFields">
+            <div class="col-6 col-md-3"><label class="form-label small" for="swStart">Từ (giờ VN)</label><input class="form-control" type="time" id="swStart" name="send_window.start" value="<%= settings.send_window.start %>" required></div>
+            <div class="col-6 col-md-3"><label class="form-label small" for="swEnd">Đến (giờ VN)</label><input class="form-control" type="time" id="swEnd" name="send_window.end" value="<%= settings.send_window.end %>" required></div>
+            <div class="col-12 form-text">Hỗ trợ khung qua đêm (vd 22:00–06:00). Mốc rơi ngoài khung sẽ bị bỏ qua, không gửi bù.</div>
+          </div>
+        </fieldset>
+        <div class="row g-3">
+          <% const fields = [
+            ['min_interval_minutes', 'Chu kỳ tối thiểu', 'phút', 15, 10080, 'Không cho cấu hình nhóm với chu kỳ ngắn hơn (sàn cứng 15).'],
+            ['min_gap_seconds', 'Khoảng cách giữa 2 lần gửi', 'giây', 5, 3600, 'Áp dụng cho toàn tài khoản.'],
+            ['daily_cap', 'Trần số tin mỗi ngày', 'tin', 1, 5000, 'Tính theo ngày giờ VN.'],
+            ['late_grace_minutes', 'Bỏ qua nếu trễ quá', 'phút', 1, 60, 'Trễ hơn mức này (vd worker tắt) thì bỏ qua mốc, không gửi bù.'],
+            ['failure_pause_threshold', 'Tự tạm dừng nhóm sau', 'lần lỗi liên tiếp', 1, 20, ''],
+            ['history_retention_days', 'Giữ lịch sử', 'ngày', 7, 3650, 'Dọn tự động lúc 03:00 hằng ngày.'],
+          ]; %>
+          <% for (const [name, label, unit, min, max, help] of fields) { %>
+          <div class="col-md-6">
+            <label class="form-label" for="f_<%= name %>"><%= label %></label>
+            <div class="input-group">
+              <input class="form-control" type="number" id="f_<%= name %>" name="<%= name %>" value="<%= settings[name] %>" min="<%= min %>" max="<%= max %>" step="1" required>
+              <span class="input-group-text"><%= unit %></span>
+            </div>
+            <% if (help) { %><div class="form-text"><%= help %></div><% } %>
+            <div class="invalid-feedback d-block" data-error="<%= name %>"></div>
+          </div>
+          <% } %>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent text-end">
+        <button class="btn btn-primary" type="submit"><span class="spinner-border spinner-border-sm d-none" role="status"></span> Lưu cài đặt</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card border-<%= status.realDelivery ? 'danger' : 'secondary' %>">
+      <div class="card-header bg-transparent"><strong><i class="bi bi-broadcast"></i> Gửi thật</strong></div>
+      <div class="card-body">
+        <p class="small">Server: <code>ZALO_ADAPTER=<%= mode %></code>. Gửi thật cần <strong>cả hai</strong>: <code>ZALO_ADAPTER=zca</code> trong <code>.env</code> và bật công tắc dưới đây.</p>
+        <p class="mb-3">Trạng thái: <span class="badge text-bg-<%= status.realDelivery ? 'danger' : 'secondary' %>" id="realBadge"><%= status.realDelivery ? 'ĐANG GỬI THẬT' : 'Giả lập (mock)' %></span></p>
+        <% if (status.realDelivery) { %>
+          <button class="btn btn-outline-secondary w-100" id="realOffBtn"><i class="bi bi-toggle-off"></i> Tắt gửi thật</button>
+        <% } else { %>
+          <form id="realOnForm" novalidate>
+            <label class="form-label small" for="realConfirm">Gõ <code>GUI THAT</code> để bật</label>
+            <input class="form-control mb-2" id="realConfirm" autocomplete="off" <%= mode !== 'zca' ? 'disabled' : '' %>>
+            <button class="btn btn-danger w-100" type="submit" <%= mode !== 'zca' ? 'disabled' : '' %>><i class="bi bi-toggle-on"></i> Bật gửi thật</button>
+            <% if (mode !== 'zca') { %><div class="form-text">Đang ở chế độ mock — đổi <code>ZALO_ADAPTER=zca</code> và khởi động lại web + worker.</div><% } %>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/foot') %>
