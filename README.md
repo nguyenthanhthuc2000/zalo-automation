@@ -4,7 +4,7 @@
 
 > ⚠️ Dùng [zca-js](https://github.com/RFS-ADRENO/zca-js), một **API Zalo không chính thức**. Tài khoản có thể bị Zalo hạn chế. Chỉ dùng với tài khoản và nhóm mà bạn có quyền, ở tần suất thấp. Mặc định chạy **mock** (không gửi thật).
 
-**Trạng thái:** Phase 1/9 xong (tài liệu và khung dự án). Xem [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+**Trạng thái:** Phase 1 xong; Phase 2 đã có script kiểm chứng, đang chờ chạy với tài khoản thật ([hướng dẫn](docs/PHASE2_PROBE.md)). Xem [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Công nghệ
 Node.js 20.18.1 (ESM) · Express 5 · EJS · Bootstrap 5 · MySQL 8 (mysql2) · zca-js · node-cron · Socket.IO · express-session · PM2
@@ -63,4 +63,5 @@ Các cổng chỉ bind `127.0.0.1`. Xóa sạch DB local: `docker compose down -
 | [DEPLOYMENT](docs/DEPLOYMENT.md) | VPS: Nginx, HTTPS, MySQL, PM2, backup |
 | [TESTING](docs/TESTING.md) | Chiến lược test, kịch bản |
 | [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Các phase, prompt cho agent, báo cáo |
+| [PHASE2_PROBE](docs/PHASE2_PROBE.md) | Hướng dẫn chạy script kiểm chứng zca-js |
 | [TASKS](docs/TASKS.md) | Danh sách task chi tiết theo phase (checkbox) |

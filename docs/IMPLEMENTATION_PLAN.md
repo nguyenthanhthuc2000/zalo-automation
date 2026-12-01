@@ -70,3 +70,32 @@ Bổ sung riêng cho từng phase:
 - Chưa có MySQL trong môi trường build nên DDL chưa được chạy thử; sẽ kiểm ở Phase 3 (I1).
 - Chưa kiểm chứng zca-js với tài khoản thật (Phase 2): QR từ process này có dùng được ở process khác không, độ bền phiên, mã lỗi khi hết phiên, giới hạn độ dài tin.
 - Rủi ro nền tảng: zca-js là API không chính thức nên tài khoản có thể bị hạn chế.
+
+### Phase 2 — Kiểm chứng zca-js (2026-12-01, phần code xong — chờ chạy thật)
+
+**Đã làm**
+- `src/utils/crypto.js`: AES-256-GCM (IV 12 byte ngẫu nhiên, tag 16 byte, AAD theo ngữ cảnh + key version), `parseKey` kiểm tra khóa 32 byte, envelope JSON cho file. Lỗi giải mã gộp thành `DecryptError` để không lộ nguyên nhân.
+- `src/utils/redact.js`: `redact()` che khóa nhạy cảm đệ quy (có xử lý vòng tham chiếu), `redactString()` che cookie/token trong chuỗi lỗi, `safeErrorMessage()` cắt còn ≤ 500 ký tự. Sẽ dùng lại cho logger ở Phase 3.
+- `scripts/zalo-probe.js` gồm các lệnh `qr | restore | groups [--json] | send <id> --text|--file --yes | check`.
+  - Chỉ dùng method đã xác minh: `loginQR`, `login`, `getOwnId`, `fetchAccountInfo`, `getAllGroups`, `getGroupInfo` (lô 50, nghỉ 1 giây giữa các lô), `sendMessage(..., ThreadType.Group)`.
+  - Khởi tạo `Zalo` với `logging:false, checkUpdate:false, selfListen:false`, không bật listener.
+  - Credential lưu mã hóa tại `tmp/probe-credentials.enc` (quyền 600), không bao giờ in ra màn hình.
+  - Lệnh gửi bắt buộc `--yes`; kiểm tra khóa mã hóa trước khi hiện QR.
+- `docs/PHASE2_PROBE.md`: checklist 9 bước + mẫu báo cáo.
+- Script test npm đổi sang `node --test test/unit/*.test.js` để chạy được cả trên Node 20 lẫn 22.
+
+**Kết quả kiểm tra (môi trường build, chạy bằng Node v20.18.1)**
+- `npm ci` OK; `npm test`: **15/15 pass** (crypto 10, redact 5).
+- Smoke test script: `--help`; thiếu credential; thiếu `--yes`; groupId sai định dạng; thiếu khóa; file credential hỏng → đều báo lỗi đúng, exit code ≠ 0.
+- Dùng credential giả → zca-js trả `ZcaApiError: "Đăng nhập thất bại"`, script exit 2 với hướng dẫn chạy lại `qr`.
+- `qr`: kết nối được tới Zalo, sinh `tmp/qr.png` (PNG 399×399). Chưa quét vì không có tài khoản.
+
+**Chưa xác minh (cần P2.8 — chủ dự án chạy)**
+- Credential lấy từ QR có dùng lại được ở process khác không (bước 3).
+- Hình dạng lỗi khi gửi sai nhóm hoặc khi phiên hết hạn (6a/6b), dùng để map vào `AuthExpired` / `DeliveryRejected` / `DeliveryUncertain`.
+- Giới hạn độ dài tin thực tế (bước 7).
+- Độ bền phiên và việc mở Zalo Web có đá phiên của script ra không (bước 8–9).
+
+**Ghi chú**
+- QR của zca-js hết hạn sau ~100 giây; script tự tạo lại tối đa 3 lần.
+- Từ chối trên điện thoại → `abort` → exit 2.

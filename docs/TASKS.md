@@ -18,14 +18,14 @@ Quy ước:
 
 ## Phase 2 — Kiểm chứng zca-js với tài khoản thật
 **Mục tiêu:** xác nhận mô hình "web lấy QR, worker dùng phiên" chạy được trước khi xây app.
-- [ ] P2.1 `src/utils/crypto.js`: AES-256-GCM encrypt/decrypt (dùng lại ở Phase 4) + unit test
-- [ ] P2.2 `scripts/zalo-probe.js qr`: đăng nhập QR, lưu QR ra `tmp/qr.png`, lưu credential mã hóa ra `tmp/probe-credentials.enc`
-- [ ] P2.3 `zalo-probe.js restore`: process mới đăng nhập lại từ credential đã lưu, in `uid`
-- [ ] P2.4 `zalo-probe.js groups`: `getAllGroups` + `getGroupInfo` theo lô, in `{id, name, totalMember}`
-- [ ] P2.5 `zalo-probe.js send <groupId> <text>`: gửi text, in `msgId`
-- [ ] P2.6 `zalo-probe.js check`: gọi `fetchAccountInfo()` mỗi 5 phút trong 30 phút
-- [ ] P2.7 Hướng dẫn chạy (README mục Phase 2), đảm bảo không in credential
-- [ ] P2.8 👤 Chạy checklist Phase 2 với tài khoản phụ + nhóm thử; dán kết quả & mã lỗi vào báo cáo
+- [x] P2.1 `src/utils/crypto.js`: AES-256-GCM encrypt/decrypt (dùng lại ở Phase 4) + unit test
+- [x] P2.2 `scripts/zalo-probe.js qr`: đăng nhập QR, lưu QR ra `tmp/qr.png`, lưu credential mã hóa ra `tmp/probe-credentials.enc`
+- [x] P2.3 `zalo-probe.js restore`: process mới đăng nhập lại từ credential đã lưu, in `uid`
+- [x] P2.4 `zalo-probe.js groups`: `getAllGroups` + `getGroupInfo` theo lô, in `{id, name, totalMember}`
+- [x] P2.5 `zalo-probe.js send <groupId> <text>`: gửi text, in `msgId`
+- [x] P2.6 `zalo-probe.js check`: gọi `fetchAccountInfo()` mỗi 5 phút trong 30 phút
+- [x] P2.7 Hướng dẫn chạy (`docs/PHASE2_PROBE.md`), đảm bảo không in credential
+- [ ] P2.8 👤 Chạy checklist trong `docs/PHASE2_PROBE.md` với tài khoản phụ + nhóm thử; dán kết quả & mã lỗi vào báo cáo
 - [ ] P2.9 Cập nhật ARCHITECTURE/SPEC theo kết quả thực tế (giới hạn độ dài, mã lỗi hết phiên, độ bền phiên)
 - [ ] P2.10 Báo cáo Phase 2
 
