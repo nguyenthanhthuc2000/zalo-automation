@@ -47,7 +47,7 @@
 
 - Mặc định **mock**. Để gửi thật cần 2 khóa: `ZALO_ADAPTER=zca` (quyền server) **và** setting `real_delivery_enabled` (bật trên UI, gõ xác nhận "GUI THAT", có ghi audit).
 - Chỉ gửi vào nhóm `is_approved=1 AND is_present=1`; worker kiểm tra lại ngay trong transaction claim.
-- Giới hạn: chu kỳ ≥ 15 phút (CHECK trong DB) và ≥ setting; khoảng cách ≥ `min_gap_seconds`; trần ngày; khung giờ; không gửi bù.
+- Giới hạn: chu kỳ ≥ 15 phút (CHECK trong DB) và ≥ setting; khoảng cách ≥ `min_gap_seconds`; trần ngày; khung giờ (tùy chọn, mặc định tắt); không gửi bù.
 - Dừng khẩn cấp được kiểm tra trước **mỗi** lần gửi.
 - Không retry job `uncertain`; không tự retry job `failed`.
 - Không vượt CAPTCHA/xác minh; nếu Zalo yêu cầu xác minh → coi như `expired`, chờ người xử lý.

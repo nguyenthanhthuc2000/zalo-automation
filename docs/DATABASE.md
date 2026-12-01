@@ -191,7 +191,7 @@ INSERT INTO worker_state (id) VALUES (1);
 INSERT INTO settings (`key`, value) VALUES
  ('emergency_stop',          'false'),
  ('real_delivery_enabled',   'false'),
- ('send_window',             '{"start":"07:00","end":"21:00"}'),
+ ('send_window',             '{"enabled":false,"start":"07:00","end":"21:00"}'),  -- mặc định không giới hạn
  ('min_interval_minutes',    '30'),
  ('min_gap_seconds',         '20'),
  ('daily_cap',               '200'),

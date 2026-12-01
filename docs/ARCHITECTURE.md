@@ -112,7 +112,7 @@ mỗi tick:
         AND gam.next_run_at <= NOW(3)
       ORDER BY gam.next_run_at LIMIT 1
       FOR UPDATE SKIP LOCKED
-    - nếu trễ > late_grace hoặc ngoài khung giờ → chỉ cập nhật next_run_at (bỏ qua), COMMIT
+    - nếu trễ > late_grace hoặc (khung giờ đang bật và mốc ngoài khung) → chỉ cập nhật next_run_at (bỏ qua), COMMIT
     - ngược lại: INSERT message_jobs(status='sending', scheduled_for=next_run_at, content_snapshot)
                UPDATE next_run_at = nextRun(...)
                COMMIT
@@ -127,9 +127,9 @@ Vì `next_run_at` được đẩy lên **trước** khi gửi và có unique key
 Trước **mỗi** lần SEND, kiểm tra lại `emergency_stop` (đọc trực tiếp DB).
 
 ### 4.3 Thuật toán `nextRun` (hàm thuần, `src/scheduling/nextRun.js`)
-Input: `startAt`, `intervalMinutes`, `now`, `window {start:'07:00', end:'21:00', tz}`, `after` (mốc vừa xử lý hoặc null).
+Input: `startAt`, `intervalMinutes`, `now`, `window {enabled, start:'HH:mm', end:'HH:mm', tz}`, `after` (mốc vừa xử lý hoặc null).
 1. Mốc ứng viên = `startAt + k·interval` nhỏ nhất **> max(after, now)** (nếu `startAt > now` thì là `startAt`).
-2. Nếu mốc nằm ngoài khung giờ (tính theo tz VN) → tăng k cho tới khi vào khung; giới hạn vòng lặp 2 ngày, quá thì trả mốc đầu khung ngày kế tiếp gần nhất khớp lịch, kèm cảnh báo.
+2. Nếu `window.enabled = false` → bỏ qua bước này (mặc định). Nếu bật: khung tính `[start, end)`, `start > end` nghĩa là khung qua đêm. Mốc nằm ngoài khung giờ (tính theo tz VN) → tăng k cho tới khi vào khung; giới hạn vòng lặp 2 ngày, quá thì trả mốc đầu khung ngày kế tiếp gần nhất khớp lịch, kèm cảnh báo.
 3. Trả về Date UTC.
 
 Giữ neo theo `startAt` → không trôi giờ; không có "gửi bù" vì luôn lấy mốc > now.

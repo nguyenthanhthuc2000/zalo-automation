@@ -55,7 +55,7 @@ Bổ sung riêng cho từng phase:
 
 **Đã làm**
 - Chốt phạm vi: 1 tài khoản Zalo; mỗi nhóm 1 tin text với chu kỳ riêng; không gửi ảnh.
-- Chốt 11 quyết định nghiệp vụ (SPEC §3): chu kỳ tối thiểu 30 phút, khung giờ 07–21, không gửi bù, cách nhau 20 giây, trần 200 tin/ngày, tự tạm dừng sau 3 lần lỗi.
+- Chốt 11 quyết định nghiệp vụ (SPEC §3): chu kỳ tối thiểu 30 phút, khung giờ tùy chỉnh (mặc định không giới hạn), không gửi bù, cách nhau 20 giây, trần 200 tin/ngày, tự tạm dừng sau 3 lần lỗi.
 - Viết docs: SPEC, PRD, ARCHITECTURE, DATABASE, API, SECURITY, DEPLOYMENT, TESTING, IMPLEMENTATION_PLAN.
 - Cấu hình dự án: package.json (pin chính xác), package-lock.json, .nvmrc, .gitignore, .env.example, ecosystem.config.cjs.
 - Đã xác minh API zca-js 2.4.0 từ file `.d.ts`: `loginQR`, `login`, `getAllGroups`, `getGroupInfo`, `sendMessage`, `fetchAccountInfo`, `ThreadType.Group`, `ZaloApiError`.

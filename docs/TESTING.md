@@ -9,7 +9,7 @@
 
 | Module | Trường hợp |
 |---|---|
-| `scheduling/nextRun` | `startAt` trong tương lai → trả `startAt`; neo đúng `startAt + k·interval` qua nhiều ngày; không trôi khi gọi liên tiếp; worker ngừng 5 giờ → trả mốc > now (không gửi bù); mốc 21:30 với khung 07–21 → nhảy sang mốc đầu tiên ≥ 07:00 hôm sau theo lưới; chu kỳ 1440 phút có mốc ngoài khung → vòng lặp có giới hạn và cảnh báo; biên 07:00:00 và 21:00:00 (khung tính `[start, end)`); quy đổi UTC↔VN (UTC+7, không DST) |
+| `scheduling/nextRun` | `startAt` trong tương lai → trả `startAt`; neo đúng `startAt + k·interval` qua nhiều ngày; không trôi khi gọi liên tiếp; worker ngừng 5 giờ → trả mốc > now (không gửi bù); khung giờ tắt (mặc định) → mốc 02:00 vẫn hợp lệ; bật khung 07–21: mốc 21:30 → nhảy sang mốc đầu tiên ≥ 07:00 hôm sau theo lưới; khung qua đêm 22:00–06:00: mốc 23:00 hợp lệ, 12:00 bị bỏ; chu kỳ 1440 phút có mốc ngoài khung → vòng lặp có giới hạn và cảnh báo; biên 07:00:00 và 21:00:00 (khung tính `[start, end)`); quy đổi UTC↔VN (UTC+7, không DST) |
 | `utils/crypto` (AES-GCM) | Mã hóa/giải mã khớp; sửa 1 byte ciphertext/tag/IV → lỗi; sai AAD → lỗi; sai khóa → lỗi; IV khác nhau mỗi lần |
 | `utils/crypto` (scrypt) | Hash/verify đúng; sai mật khẩu → false; chuỗi hash hỏng → false (không throw) |
 | `utils/logger.redact` | Xóa cookie/imei/userAgent/password ở mọi độ sâu, trong mảng, không phân biệt hoa thường; không làm thay đổi object gốc |
@@ -32,7 +32,7 @@
 | I9 | Đạt `daily_cap` | Dừng tới 00:00 VN hôm sau |
 | I10 | Nhóm bị bỏ duyệt / `is_present=0` | Không được claim |
 | I11 | Mốc trễ > `late_grace_minutes` | Không gửi; `next_run_at` nhảy tới tương lai |
-| I12 | Gửi thử khi ngoài khung giờ | Vẫn gửi; khi emergency stop thì không gửi |
+| I12 | Gửi thử khi khung giờ đang bật và đang ngoài khung | Vẫn gửi; khi emergency stop thì không gửi |
 | I13 | Graceful shutdown khi đang gửi | Chờ xong lần gửi, `worker_state=stopped` |
 | I14 | Sửa cấu hình với `version` cũ | 409 |
 

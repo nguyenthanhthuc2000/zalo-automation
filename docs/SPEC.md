@@ -33,7 +33,7 @@ Phát triển và kiểm thử trên máy local, sau đó triển khai lên VPS.
 | # | Chủ đề | Quyết định | Có thể đổi ở |
 |---|---|---|---|
 | D1 | Đơn vị chu kỳ | Phút. Tối thiểu mặc định **30**, sàn cứng **15** (code chặn) | Cài đặt |
-| D2 | Khung giờ gửi | **07:00–21:00** Asia/Ho_Chi_Minh. Mốc ngoài khung → bỏ qua, chờ mốc kế tiếp trong khung | Cài đặt |
+| D2 | Khung giờ gửi | Mặc định **không giới hạn** (gửi 24/24). Admin tự bật và đặt giờ bắt đầu–kết thúc theo Asia/Ho_Chi_Minh; hỗ trợ khung qua đêm (vd 22:00–06:00). Khi bật: mốc ngoài khung → bỏ qua, chờ mốc kế tiếp trong khung | Cài đặt |
 | D3 | Mốc bắt đầu | Admin chọn `start_at`, mặc định = phút kế tiếp. Lịch neo: `start_at + k × interval` | Form cấu hình nhóm |
 | D4 | Worker ngừng chạy / trễ | Trễ > **5 phút** so với mốc → **bỏ qua, không gửi bù**, nhảy tới mốc kế tiếp trong tương lai | Cài đặt |
 | D5 | Khoảng cách giữa 2 lần gửi (toàn tài khoản) | ≥ **20 giây** | Cài đặt |

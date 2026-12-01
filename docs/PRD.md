@@ -17,13 +17,13 @@ Chủ dự án quản lý một số nhóm Zalo và cần nhắc/đăng thông b
 | US3 | Phiên được giữ khi restart | Restart web + worker → trạng thái vẫn "Đã kết nối", không cần quét lại (trừ khi Zalo hủy phiên). |
 | US4 | Đồng bộ nhóm | Bấm "Đồng bộ" → danh sách nhóm (tên, số thành viên) cập nhật. Nhóm mới mặc định **chưa duyệt**. Nhóm đã rời → đánh dấu "Không còn trong nhóm" và tự tạm dừng. |
 | US5 | Duyệt nhóm | Chỉ nhóm đã duyệt mới cấu hình/gửi được. Bỏ duyệt → tạm dừng tin của nhóm. Mọi thao tác ghi audit log. |
-| US6 | Cấu hình tin cho nhóm | Modal: nội dung (đếm ký tự, tối đa 2000), chu kỳ (phút, ≥ tối thiểu), giờ bắt đầu, bật/tắt. Hiển thị "Lần gửi kế tiếp" theo giờ VN, đã tính khung giờ. |
+| US6 | Cấu hình tin cho nhóm | Modal: nội dung (đếm ký tự, tối đa 2000), chu kỳ (phút, ≥ tối thiểu), giờ bắt đầu, bật/tắt. Hiển thị "Lần gửi kế tiếp" theo giờ VN, đã tính khung giờ (nếu bật). |
 | US7 | Tạm dừng / tiếp tục / xóa | Tiếp tục → `next_run_at` = mốc kế tiếp trong tương lai (không gửi bù). |
 | US8 | Gửi thử | Gửi đúng nội dung hiện tại 1 lần qua worker; vẫn tuân theo dừng khẩn cấp, trần ngày, khoảng cách tối thiểu; **bỏ qua** khung giờ. |
 | US9 | Lịch sử gửi | Bảng lọc theo nhóm, trạng thái, khoảng ngày; phân trang; giờ hiển thị VN. Trạng thái `uncertain` nổi bật kèm hướng dẫn "kiểm tra trên Zalo". |
 | US10 | Dừng khẩn cấp | 1 nút trên topbar, có xác nhận. Bật → worker không gửi thêm tin nào kể từ lần kiểm tra kế tiếp (≤ 1 lần gửi đang dở). |
 | US11 | Trạng thái realtime | Badge Zalo (Đã kết nối / Hết phiên / Mất kết nối) và Worker (Đang chạy / Mất tín hiệu > 30s) tự cập nhật không cần F5. |
-| US12 | Cài đặt | Khung giờ, chu kỳ tối thiểu, khoảng cách, trần ngày, ngưỡng lỗi, ngưỡng trễ, "Cho phép gửi thật". |
+| US12 | Cài đặt | Khung giờ gửi (bật/tắt, giờ bắt đầu–kết thúc; mặc định tắt = gửi 24/24), chu kỳ tối thiểu, khoảng cách, trần ngày, ngưỡng lỗi, ngưỡng trễ, "Cho phép gửi thật". |
 
 ## 4. Yêu cầu phi chức năng
 
